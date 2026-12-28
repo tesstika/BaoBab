@@ -5,8 +5,9 @@ function hail(canvas: HTMLCanvasElement, moving: boolean) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
   const context = ctx
-  const particles = Array.from({ length: 95 }, () => ({
-    x: Math.random(), y: Math.random(), depth: 0.4 + Math.random() * 0.6
+  const particles = Array.from({ length: moving ? 132 : 52 }, (_, i) => ({
+    x: Math.random(), y: Math.random(), depth: 0.45 + Math.random() * 0.55,
+    streak: moving && i % 3 !== 0
   }))
   let width = 0, height = 0, frame = 0, last = 0
   function draw(now: number) {
@@ -19,14 +20,30 @@ function hail(canvas: HTMLCanvasElement, moving: boolean) {
       p.y = (p.y + step / height) % 1
       const x = p.x * width, y = p.y * height
       context.beginPath()
-      context.moveTo(x, y)
-      context.lineTo(x + p.depth * 5, y - p.depth * 15)
-      context.strokeStyle = 'rgba(255,255,255,.55)'
-      context.lineWidth = p.depth * 2
-      context.stroke()
+      if (p.streak) {
+        const length = 28 * p.depth
+        context.moveTo(x, y)
+        context.lineTo(x + length * .32, y - length)
+        context.strokeStyle = 'rgba(230,247,255,.62)'
+        context.lineWidth = p.depth * 1.15
+        context.stroke()
+        continue
+      }
+      const r = (moving ? 4.5 : 5.5) * p.depth
+      context.moveTo(x - r, y)
+      context.lineTo(x - .3*r, y - r)
+      context.lineTo(x + .85*r, y - .55*r)
+      context.lineTo(x + .65*r, y + .5*r)
+      context.lineTo(x - .3*r, y + r)
+      context.closePath()
+      context.fillStyle = '#c6e4f2'
+      context.fill()
       context.beginPath()
-      context.arc(x, y, p.depth * 3.5, 0, Math.PI * 2)
-      context.fillStyle = '#fff'
+      context.moveTo(x - r, y)
+      context.lineTo(x - .3*r, y - r)
+      context.lineTo(x + .85*r, y - .55*r)
+      context.lineTo(x, y + .2*r)
+      context.fillStyle = '#faffff'
       context.fill()
     }
     if (moving) frame = requestAnimationFrame(draw)

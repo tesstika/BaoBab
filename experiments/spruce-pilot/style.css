@@ -47,7 +47,7 @@ header { border-bottom: 1px solid var(--line) }
 .jury[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
 .presenter { gap: 8px; padding-bottom: 16px; flex-wrap: wrap; justify-content: flex-end }
 .presenter [aria-pressed=true], .presenter button:enabled:hover { background: var(--sage); color: white }
-.presenter button:disabled, .primary:disabled { opacity: .62 }
+.presenter button:disabled { opacity: .62 }
 .intro { justify-content: space-between; padding: 26px 0 24px }
 h1 { font-size: clamp(42px,4.2vw,64px); letter-spacing: -.035em }
 .latin, .eyebrow, nav span, .caption, time, .health b { font-family: var(--mono) }
@@ -63,26 +63,29 @@ nav [aria-current] { color: var(--sage); font-weight: 600 }
 nav [aria-current] span, nav button:enabled:hover span { background: var(--sage); color: white; outline: 1px solid var(--sage); outline-offset: 3px; border: none }
 nav small { font-size: 14px }
 .spread { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(490px,1fr); gap: 32px; padding-bottom: 32px; align-items: start }
+.mobile-stage, .legend, .pin, .organ-name { display: none }
+.specimen { position: sticky; top: 24px; min-width: 0; container-type: inline-size }
 .scene {
-  position: sticky; top: 12px; height: clamp(600px, 73vh, 830px);
+  position: relative; height: clamp(600px, 73vh, 830px);
   background: radial-gradient(ellipse at 42% 36%, #fffdf6, var(--paper) 60%, #ece6d8);
   isolation: isolate; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; container-type: size;
 }
 .plate, .annotations {
-  position: absolute; height: min(103%, 134cqw); aspect-ratio: 3/4;
-  top: 50%; left: 50%; transform: translate(-50%,-50%); pointer-events: none;
+  position: absolute; height: min(100%, 134cqw); aspect-ratio: 3/4;
+  top: 62%; left: 50%; transform: translate(-50%,-62%); pointer-events: none;
 }
 .plate { mix-blend-mode: multiply }
-.plate img { width: 100%; height: 100%; position: absolute; transform-origin: 50% 62%; filter: brightness(1.06) contrast(1.12); mask-image: radial-gradient(ellipse 50% 60%, black 77%, transparent 98%) }
-.plate.sapling img { left: .8%; top: -2.5%; transform-origin: 49.2% 64.5% }
-.plate .crown { clip-path: inset(0 0 38% 0) }
-.plate .roots { clip-path: inset(62% 0 0 0) }
-.plate.sapling .crown { clip-path: inset(0 0 35.5% 0) }
-.plate.sapling .roots { clip-path: inset(64.5% 0 0 0) }
+.plate img { position: absolute; filter: brightness(1.06) contrast(1.12) }
 .plate[data-soil=peat] .roots { filter: brightness(1.02) contrast(1.23) saturate(.8) }
 .plate[data-soil=mineral] .roots { filter: brightness(1.19) saturate(.52) }
 .scene.damage .crown { filter: sepia(.55) saturate(.75) brightness(1.13) contrast(1.14) }
-.scene.storm { background: linear-gradient(150deg,#84989b,#c0ccc8 60%,#a2b3b0); border-color: #899794 }
+.scene.storm {
+  background: radial-gradient(ellipse at 50% 57%, #c1d0d5 0%, transparent 72%),
+    linear-gradient(150deg,#415869,#627d8b 60%,#445c6c);
+  border-color: #526977;
+}
+.storm .plate { filter: saturate(.73) hue-rotate(15deg) brightness(1.1) }
+.storm .ruler { filter: brightness(2.2) }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .weather, .zoom, .caption, .warning { position: absolute }
 .weather { left: 24px; top: 22px; font-size: 15px }
@@ -94,28 +97,65 @@ dialog { background: var(--paper); border: none; padding: 0; border-radius: 10px
 dialog img { display: block; width: min(864px,94vw) }
 dialog::backdrop { background: #17241dbb }
 .caption { bottom: 18px; left: 24px; color: #51594d; font-size: 13px }
-.damage .caption, .warning { color: #912d16; font-weight: 600 }
-.warning { bottom: 48px; left: 20px }
-.storm .caption { color: var(--ink) }
+.warning { bottom: 14px; right: 18px; font-size: 13px; font-weight: 600 }
+.storm .caption { color: #fffaf0; text-shadow: 0 1px 3px #162d43, 0 0 5px #162d43 }
 .ruler { position: absolute; left: 23px; top: 18%; height: 64%; width: 14px;
   background: repeating-linear-gradient(#858772 0 1px, transparent 1px 40px) left/100% 100%,
     repeating-linear-gradient(#979987 0 1px, transparent 1px 8px) left/45% 100% no-repeat }
-.annotations span { position: absolute; width: max-content; color: #384938; font-size: 14px; border-bottom: 1px solid var(--copper); padding-bottom: 4px }
-.annotations span:after { content: ''; position: absolute; bottom: -5px; width: 7px; height: 7px; border-radius: 50%; background: var(--copper); border: 1px solid var(--paper); box-shadow: 0 0 0 2px #a8683250 }
-.bud { left: 50.5%; bottom: 92.5%; padding-left: 18% }
-.bud:after, .root:after { left: -4px }
-.branch { right: 74%; bottom: 56%; padding-right: 10% }
-.branch:after { right: -4px }
-.root { left: 66%; bottom: 23%; padding-left: 13% }
-.storm .annotations span { color: #142a23; text-shadow: 0 0 4px #dce5df, 0 0 8px #dce5df; border-color: #764424 }
-@container (aspect-ratio < 1.02) or (width < 660px) {
-  .annotations { display: none }
+.organ { position: absolute; height: 0; color: #384938; font-size: 14px; --line-color: var(--copper) }
+.leader { position: absolute; bottom: 0; width: 100%; padding-bottom: 4px; border-bottom: 1px solid var(--line-color) }
+.right .leader { text-align: right }
+.leader:after {
+  content: ''; position: absolute; bottom: -5px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--line-color); border: 1px solid var(--paper); box-shadow: 0 0 0 2px #a8683250
+}
+.right .leader:after { left: -4px }
+.left .leader:after { right: -4px }
+.storm .organ { color: #fffcf2; --line-color: #fff9eb }
+.storm .leader { text-shadow: 0 1px 3px #102e43, 0 0 6px #102e43; font-weight: 600 }
+.storm .leader:after { background: var(--copper); box-shadow: 0 0 0 2px #fff8 }
+@container (width < 660px) {
+  .leader { display: none }
+  .organ-name {
+    display: block; position: absolute; right: 10px; bottom: 6px; background: var(--sage);
+    color: white; font-size: 12px; border-radius: 16px; padding: 3px 9px
+  }
+  .damage .organ-name, .storm .organ-name { bottom: 36px }
+  .pin {
+    display: flex; position: absolute; pointer-events: auto; top: 0; background: var(--paper);
+    width: 30px; height: 30px; border-radius: 50%; font: 14px var(--mono); color: var(--sage);
+    border: 1px solid var(--sage); box-shadow: 0 0 0 2px #fff9, 0 2px 6px #14271a66;
+  }
+  .pin:before { content: ''; position: absolute; inset: -7px }
+  .pin, .legend button { -webkit-tap-highlight-color: transparent }
+  .organ:before {
+    content: ''; position: absolute; width: 28px; height: 1px; background: var(--line-color);
+    box-shadow: 0 1px 2px #17241d66;
+  }
+  .organ:after {
+    content: ''; position: absolute; border-radius: 50%; width: 5px; height: 5px;
+    top: -3px; border: 1px solid var(--paper); background: var(--copper);
+  }
+  .right:before { left: 0 }
+  .left:before { right: 0 }
+  .right:after { left: -3px }
+  .left:after { right: -3px }
+  .right .pin { left: 38px; transform: translate(-50%, -50%) }
+  .left .pin { right: 38px; transform: translate(50%, -50%) }
+  .pin[aria-pressed=true], .pin:enabled:hover { background: var(--copper); color: white; border-color: white; box-shadow: 0 0 0 6px #efb55b99 }
+  .organ:has(.pin[aria-pressed=true]):after { box-shadow: 0 0 0 5px #efb55b80 }
+  .legend { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; justify-content: center }
+  .legend button { font-size: 13px; color: var(--sage); border: 1px solid #b6beaf; border-radius: 22px; min-height: 40px; padding: 5px 10px 5px 7px }
+  .legend b { border-radius: 50%; background: #e1e7db; font: 13px/23px var(--mono); width: 23px; color: var(--sage) }
+  .legend button[aria-pressed=true], .legend button[aria-pressed=true]:hover { background: var(--sage); color: white }
+  .legend [aria-pressed=true] b { background: var(--paper); color: var(--copper) }
 }
 @container (width < 490px) {
   .ruler { left: 12px }
   .weather { left: 12px; top: 12px; font-size: 13px }
   .zoom { top: 10px; right: 10px }
   .caption { left: 12px; bottom: 6px; font-size: 11px }
+  .warning { bottom: 5px; right: 8px; padding: 2px 6px; font-size: 11px }
 }
 
 .side { min-width: 0; display: grid; gap: 18px }
@@ -144,10 +184,12 @@ select, .primary { display: flex; padding: 0 10px; width: 100%; min-height: 46px
 select { background: #fcfaf4; border: 1px solid #bcbfb1; color: var(--ink) }
 .primary { background: var(--sage); color: white; font-weight: 600 }
 .primary:enabled:hover { background: #1b422f }
+.primary:disabled { border: 1px solid #b7bcb3; color: #686e66; background: transparent; font-weight: 400 }
 .game { border-color: var(--red) }
 .alert { position: sticky; top: 0; z-index: 1; background: var(--red); color: white; padding: 16px 20px; gap: 16px; border-radius: 9px 9px 0 0; flex-wrap: wrap }
 .alert strong, time { font-size: 20px }
-.alert a { margin-left: auto; font-weight: 600 }
+.alert a { display: none; margin-left: auto; font-weight: 600 }
+.alert time { margin-left: auto }
 fieldset { scroll-margin-top: 100px; min-width: 0; border: 0; padding: 0 22px 22px; margin: 20px 0 0 }
 legend { font-size: 19px; font-weight: 600; margin-bottom: 8px }
 fieldset label { border: 1px solid var(--line); margin: 8px 0; padding: 11px; display: flex; align-items: center; gap: 10px; cursor: pointer; border-radius: 6px }
@@ -164,7 +206,10 @@ fieldset button.primary { margin-top: 16px }
   .scene { height: 600px }
   .study,.care { padding: 20px }
 }
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
+  .alert a { display: inline }
+  .alert time { margin-left: 0 }
+  .specimen { position: relative; top: auto }
   .mast { flex-wrap: wrap; padding: 12px 0 }
   .modes { order: 3; width: 100%; justify-content: center }
   .jury { margin-left: auto }
@@ -177,13 +222,13 @@ fieldset button.primary { margin-top: 16px }
   .scene { position: relative; top: auto; height: min(580px, 105vw) }
   .side { display: contents }
   .care { order: -1 }
-  .scene,.game,.result { order: -2 }
+  .specimen,.game,.result { order: -2 }
   .scene.storm { height: min(420px, 86vw) }
-  .scene.storm .plate { height: 96% }
-  .scene.storm .annotations { display: none }
+  .scene.storm :is(.plate,.annotations) { height: 96% }
   .presenter { justify-content: center }
 }
-@media (max-width: 600px) {
+@media (max-width: 639px) {
+  .mobile-stage { display: block; font-size: 14px; color: var(--sage); font-weight: 600; margin-bottom: -4px }
   .wrap { width: calc(100% - 28px) }
   .mast { gap: 10px 0 }
   .brand { font-size: clamp(19px,5.6vw,26px); gap: 6px }

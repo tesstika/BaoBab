@@ -142,6 +142,7 @@ function App() {
     <main className="wrap">
       <div className="intro">
         <div><h1>{spruce.name}</h1><div className="latin" lang="la">{spruce.latin}</div></div>
+        <div className="mobile-stage">Этап 0{number} · {stage.short}</div>
         <nav aria-label="Этапы роста">
           {stages.map((s, i) => <button key={s.stageId} disabled={i < 3 || storm}
             aria-current={s === stage ? 'step' : undefined} onClick={() => jump(s)} aria-label={'Этап ' + (i + 1) + '. ' + s.title}>
@@ -151,7 +152,7 @@ function App() {
         </nav>
       </div>
       <div className="spread">
-        <PlantRendererAdapter number={number} title={stage.title} storm={storm} damaged={damaged} substrate={p.environment.substrate} />
+        <PlantRendererAdapter key={stage.stageId} number={number} title={stage.title} storm={storm} damaged={damaged} substrate={p.environment.substrate} />
         <div className="side">
           {storm && <Hail stage={stage} p={p} dispatch={dispatch} />}
           {!storm && last && last.event.stageId === p.stageId && last.outcome !== 'cleared' &&

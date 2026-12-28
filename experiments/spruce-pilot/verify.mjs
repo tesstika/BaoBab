@@ -23,6 +23,11 @@ report.totalBytes = Object.values(report.bytes).reduce((a,b) => a+b, 0)
 async function run(width, height, reduce = false, deviceScaleFactor = 1) {
   const page = await browser.newPage({ viewport: {width, height}, reducedMotion: reduce ? 'reduce' : 'no-preference', deviceScaleFactor, hasTouch: width < 1000 })
   page.setDefaultTimeout(5000)
+  const requestedStages = new Set()
+  page.on('request', request => {
+    const match = request.url().match(/spruce-stage(\d)/)
+    if (match) requestedStages.add(Number(match[1]))
+  })
   page.on('pageerror', e => report.errors.push(String(e)))
   page.on('console', m => { if (m.type() === 'error') report.errors.push(m.text()) })
   await page.route('**/*', route => {
@@ -40,11 +45,25 @@ async function run(width, height, reduce = false, deviceScaleFactor = 1) {
     const bounds = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,
-      overflow: [...document.querySelectorAll('button:not(nav button), nav small, label, .caption, h1, h2, .alert')].filter(e => e.scrollWidth > e.clientWidth+1).map(e => e.textContent)
+      overflow: [...document.querySelectorAll('button:not(nav button,.pin), nav small, label, .caption, h1, h2, .alert')].filter(e => e.scrollWidth > e.clientWidth+1).map(e => e.textContent)
     }))
+    await page.evaluate(() => {
+      const area = document.querySelector('.scene').getBoundingClientRect()
+      const zoom = document.querySelector('.zoom').getBoundingClientRect()
+      for (const element of document.querySelectorAll('.leader,.pin,.warning,.caption,.organ-name')) {
+        const r = element.getBoundingClientRect()
+        if (!r.width) continue
+        if (r.x < area.x || r.right > area.right || r.y < area.y || r.bottom > area.bottom
+          || (r.right > zoom.x && r.y < zoom.bottom)) throw Error('Callout collision: ' + element.textContent)
+      }
+    })
     report.layouts[name] = bounds
     assert.equal(bounds.width, bounds.client)
     assert.deepEqual(bounds.overflow, [])
+    if (capture) {
+      await page.mouse.move(0,0)
+      await page.waitForTimeout(120)
+    }
     if (capture) await page.screenshot({path: fileURLToPath(new URL(name + '.png', directory)), scale: 'css', fullPage: true})
   }
   await page.addInitScript(() => {
@@ -57,12 +76,77 @@ async function run(width, height, reduce = false, deviceScaleFactor = 1) {
   })
   await page.goto(url)
   await page.locator('.scene').waitFor()
+  if (width < 640) {
+    await page.getByText('Этап 04 · Саженец').waitFor()
+    await page.locator('.pin').nth(1).tap()
+    assert.equal(await page.locator('.legend button').nth(1).getAttribute('aria-pressed'), 'true')
+    assert.equal(await page.locator('.organ-name').textContent(), 'Боковой побег')
+    await page.locator('.legend button').first().tap()
+    assert.equal(await page.locator('.organ-name').textContent(), 'Верхушечная почка')
+    assert.equal(await page.locator('.pin').first().getAttribute('aria-pressed'), 'true')
+  }
   if (!reduce) await check('pilot-' + width + ({1440:'-daylight',768:'-tablet',390:'-mobile'}[width] ?? '-day'), [1440,768,390].includes(width))
+  assert.deepEqual([...requestedStages], [4])
+  if (width === 1440 && !reduce) report.transitions = []
+  async function stageMetrics(number) {
+    const metrics = await page.evaluate(async () => {
+      const root = document.querySelector('.roots')
+      const img = document.querySelector('.crown')
+      await Promise.all([root.decode(), img.decode()])
+      const rect = root.getBoundingClientRect()
+      const origin = getComputedStyle(root).transformOrigin.split(' ').map(parseFloat)
+      const scene = document.querySelector('.scene').getBoundingClientRect()
+      const retired = window.previousCrown
+      const previousStyle = retired?.style.transform
+      window.previousCrown = img
+      const before = img.style.transform
+      for (let i=0; i<5; i++) await new Promise(requestAnimationFrame)
+      return {
+        source: root.currentSrc.split('/').pop(),
+        dimensions: [root.naturalWidth, root.naturalHeight],
+        rgbaBytes: root.naturalWidth * root.naturalHeight * 4,
+        collar: [rect.left + origin[0] - scene.left, rect.top + origin[1] - scene.top].map(v=>+v.toFixed(2)),
+        uniqueImageSources: new Set([...document.images].map(im=>im.src)).size,
+        plates: document.querySelectorAll('.plate').length,
+        crowns: document.querySelectorAll('.crown').length,
+        moving: img.style.transform !== before,
+        retiredCrownStopped: retired ? !retired.isConnected && retired.style.transform === previousStyle : null,
+        canvases: document.querySelectorAll('canvas').length
+      }
+    })
+    assert(metrics.source.startsWith('spruce-stage'+number))
+    assert.notEqual(metrics.retiredCrownStopped, false)
+    assert.equal(metrics.plates, 1)
+    assert.equal(metrics.crowns, 1)
+    assert.equal(metrics.uniqueImageSources, 1)
+    assert.equal(metrics.canvases, 0)
+    assert.equal(metrics.moving, !reduce)
+    if (!reduce && width === 1440 && report.transitions.length < 4) report.transitions.push({...metrics,requestedStages:[...requestedStages]})
+    return metrics
+  }
+  const first = await stageMetrics(4)
+  if (width === 1440 && !reduce) {
+    for (const n of [5,6,4]) {
+      await page.locator('nav button').nth(n-1).click()
+      await stageMetrics(n)
+      if (n !== 4) await check('pilot-1440-stage' + n)
+    }
+  }
   await click('Режим жюри')
   await click('Вызвать град')
   await click('Режим жюри')
   await page.waitForFunction(() => document.querySelector('canvas')?.width > 300)
   await check(reduce ? 'pilot-reduced-motion-hail' : 'pilot-' + width + '-hail', width === 1440)
+  assert.equal(await page.locator('.alert a').isVisible(), width < 1024)
+  if (width >= 1024) {
+    const top = await page.evaluate(async () => {
+      window.scrollTo(0, 320)
+      await new Promise(requestAnimationFrame)
+      return document.querySelector('.specimen').getBoundingClientRect().top
+    })
+    assert.equal(top, 24)
+    await page.evaluate(() => window.scrollTo(0,0))
+  }
   if (width === 1440) {
     const metrics = await page.evaluate(async reduced => {
       const canvas = document.querySelector('canvas')
@@ -110,7 +194,19 @@ async function run(width, height, reduce = false, deviceScaleFactor = 1) {
   for (const n of [5,6,4]) {
     await page.locator('nav button').nth(n-1).click()
     await page.locator('nav [aria-current]').getByText('0' + n).waitFor()
-    await check(width + '-stage-' + n, false)
+    const current = await stageMetrics(n)
+    assert(current.collar.every((v,i) => Math.abs(v-first.collar[i]) < .1))
+    await check('pilot-' + width + '-after-quiz-stage' + n, false)
+    if (n !== 4 && !reduce) {
+      await click('Режим жюри')
+      await click('Вызвать град')
+      await click('Режим жюри')
+      await page.waitForFunction(() => document.querySelector('canvas')?.width > 300)
+      await check('pilot-' + width + '-storm' + n, width === 1440 || width === 390)
+      await click('Режим жюри')
+      await click('Остановить град')
+      await click('Режим жюри')
+    }
   }
   await click('Режим жюри')
   await click('Сбросить')
@@ -136,6 +232,7 @@ async function run(width, height, reduce = false, deviceScaleFactor = 1) {
 
 try {
   await run(1440,900,false,3)
+  await run(1024,900)
   await run(768,1024)
   await run(390,844)
   await run(360,800)
@@ -145,7 +242,7 @@ try {
   assert.deepEqual(report.external, [])
   await writeFile(new URL('measurements.json',directory), JSON.stringify(report,null,2))
 } finally {
-  console.log({...report,layouts:Object.keys(report.layouts).length})
+  console.log({...report,transitions: report.transitions?.map(m => [m.source,m.collar,m.retiredCrownStopped]),layouts:Object.keys(report.layouts).length})
   await browser.close()
   server.httpServer.close()
 }

@@ -8,24 +8,79 @@
       "client": 1440,
       "overflow": []
     },
+    "pilot-1440-stage5": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "pilot-1440-stage6": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
     "pilot-1440-hail": {
       "width": 1440,
       "client": 1440,
       "overflow": []
     },
-    "1440-stage-5": {
+    "pilot-1440-after-quiz-stage5": {
       "width": 1440,
       "client": 1440,
       "overflow": []
     },
-    "1440-stage-6": {
+    "pilot-1440-storm5": {
       "width": 1440,
       "client": 1440,
       "overflow": []
     },
-    "1440-stage-4": {
+    "pilot-1440-after-quiz-stage6": {
       "width": 1440,
       "client": 1440,
+      "overflow": []
+    },
+    "pilot-1440-storm6": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "pilot-1440-after-quiz-stage4": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "pilot-1024-day": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-hail": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-after-quiz-stage5": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-storm5": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-after-quiz-stage6": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-storm6": {
+      "width": 1024,
+      "client": 1024,
+      "overflow": []
+    },
+    "pilot-1024-after-quiz-stage4": {
+      "width": 1024,
+      "client": 1024,
       "overflow": []
     },
     "pilot-768-tablet": {
@@ -38,17 +93,27 @@
       "client": 768,
       "overflow": []
     },
-    "768-stage-5": {
+    "pilot-768-after-quiz-stage5": {
       "width": 768,
       "client": 768,
       "overflow": []
     },
-    "768-stage-6": {
+    "pilot-768-storm5": {
       "width": 768,
       "client": 768,
       "overflow": []
     },
-    "768-stage-4": {
+    "pilot-768-after-quiz-stage6": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "pilot-768-storm6": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "pilot-768-after-quiz-stage4": {
       "width": 768,
       "client": 768,
       "overflow": []
@@ -63,17 +128,27 @@
       "client": 390,
       "overflow": []
     },
-    "390-stage-5": {
+    "pilot-390-after-quiz-stage5": {
       "width": 390,
       "client": 390,
       "overflow": []
     },
-    "390-stage-6": {
+    "pilot-390-storm5": {
       "width": 390,
       "client": 390,
       "overflow": []
     },
-    "390-stage-4": {
+    "pilot-390-after-quiz-stage6": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "pilot-390-storm6": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "pilot-390-after-quiz-stage4": {
       "width": 390,
       "client": 390,
       "overflow": []
@@ -88,17 +163,27 @@
       "client": 360,
       "overflow": []
     },
-    "360-stage-5": {
+    "pilot-360-after-quiz-stage5": {
       "width": 360,
       "client": 360,
       "overflow": []
     },
-    "360-stage-6": {
+    "pilot-360-storm5": {
       "width": 360,
       "client": 360,
       "overflow": []
     },
-    "360-stage-4": {
+    "pilot-360-after-quiz-stage6": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "pilot-360-storm6": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "pilot-360-after-quiz-stage4": {
       "width": 360,
       "client": 360,
       "overflow": []
@@ -113,17 +198,27 @@
       "client": 430,
       "overflow": []
     },
-    "430-stage-5": {
+    "pilot-430-after-quiz-stage5": {
       "width": 430,
       "client": 430,
       "overflow": []
     },
-    "430-stage-6": {
+    "pilot-430-storm5": {
       "width": 430,
       "client": 430,
       "overflow": []
     },
-    "430-stage-4": {
+    "pilot-430-after-quiz-stage6": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "pilot-430-storm6": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "pilot-430-after-quiz-stage4": {
       "width": 430,
       "client": 430,
       "overflow": []
@@ -136,13 +231,105 @@
   },
   "bytes": {
     ".woff2": 99436,
-    ".js": 269958,
-    ".css": 13249,
+    ".css": 15209,
+    ".js": 271669,
     ".jpg": 643154,
+    ".webp": 1030558,
     "licenses": 13178,
     "html": 477
   },
-  "totalBytes": 1039452,
+  "totalBytes": 2073681,
+  "transitions": [
+    {
+      "source": "spruce-stage4-CzdWom-r.jpg",
+      "dimensions": [
+        864,
+        1152
+      ],
+      "rgbaBytes": 3981312,
+      "collar": [
+        353.82,
+        407.09
+      ],
+      "uniqueImageSources": 1,
+      "plates": 1,
+      "crowns": 1,
+      "moving": true,
+      "retiredCrownStopped": null,
+      "canvases": 0,
+      "requestedStages": [
+        4
+      ]
+    },
+    {
+      "source": "spruce-stage5-NVzVzNUT.webp",
+      "dimensions": [
+        864,
+        1152
+      ],
+      "rgbaBytes": 3981312,
+      "collar": [
+        353.81,
+        407.1
+      ],
+      "uniqueImageSources": 1,
+      "plates": 1,
+      "crowns": 1,
+      "moving": true,
+      "retiredCrownStopped": true,
+      "canvases": 0,
+      "requestedStages": [
+        4,
+        5
+      ]
+    },
+    {
+      "source": "spruce-stage6-C47JhOQ0.webp",
+      "dimensions": [
+        864,
+        1152
+      ],
+      "rgbaBytes": 3981312,
+      "collar": [
+        353.84,
+        407.1
+      ],
+      "uniqueImageSources": 1,
+      "plates": 1,
+      "crowns": 1,
+      "moving": true,
+      "retiredCrownStopped": true,
+      "canvases": 0,
+      "requestedStages": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source": "spruce-stage4-CzdWom-r.jpg",
+      "dimensions": [
+        864,
+        1152
+      ],
+      "rgbaBytes": 3981312,
+      "collar": [
+        353.82,
+        407.09
+      ],
+      "uniqueImageSources": 1,
+      "plates": 1,
+      "crowns": 1,
+      "moving": true,
+      "retiredCrownStopped": true,
+      "canvases": 0,
+      "requestedStages": [
+        4,
+        5,
+        6
+      ]
+    }
+  ],
   "hail": {
     "devicePixelRatio": 3,
     "appliedDpr": 2,
@@ -156,7 +343,7 @@
     ],
     "rgbaBytes": 3981312,
     "static": false,
-    "peakSampledJSHeap": 6454411,
+    "peakSampledJSHeap": 7165728,
     "appFrames": 362,
     "frames": 180,
     "p50": 16.7,
@@ -175,7 +362,7 @@
     ],
     "rgbaBytes": 3981312,
     "static": true,
-    "peakSampledJSHeap": 4774034,
+    "peakSampledJSHeap": 4935825,
     "appFrames": 0
   }
 }
