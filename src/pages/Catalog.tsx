@@ -1,3 +1,5 @@
+import { Health } from '../components/Health'
+import { Instrument } from '../components/Instrument'
 import { useEffect, useState } from 'react'
 import { WorldMap } from '../components/Map'
 import { Icon } from '../components/Icon'
@@ -16,6 +18,7 @@ import {
 import type { App } from '../services/storage'
 export const count = (n: number) => n + (n === 1 ? ' этап' : n < 5 ? ' этапа' : ' этапов')
 export function Catalog({ db, go }: App) {
+  const [active, focus] = useState(0)
   const open = (p: Plant) => go('/plant/' + p.speciesId)
   return (
     <>
@@ -27,9 +30,18 @@ export function Catalog({ db, go }: App) {
         <section>
           <h2>Список растений</h2>
           {db.plants.map((p, i) => (
-            <button className="entry" key={p.speciesId} onClick={() => open(p)}>
+            <button
+              className="entry"
+              data-lit={active === i}
+              onPointerEnter={() => focus(i)}
+              onFocus={() => focus(i)}
+              key={p.speciesId}
+              onClick={() => open(p)}
+            >
               <b>{String(i + 1).padStart(2, '0')}</b>
-              <img alt="" src={p.stages.at(-1)?.image ?? asset(p.speciesId, p.stages.length)} />
+              <div className="medallion">
+                <img alt="" src={p.stages.at(-1)?.image ?? asset(p.speciesId, p.stages.length)} />
+              </div>
               <span>
                 {p.name}
                 <small>
@@ -42,14 +54,19 @@ export function Catalog({ db, go }: App) {
         </section>
         <section className="cartography">
           <h2>Интерактивная карта мира</h2>
-          <WorldMap plants={db.plants} open={open} />
+          <WorldMap plants={db.plants} open={open} active={active} />
           <div className="row key">
             <span>Ареал происхождения</span>
             <span>Культивирование</span>
           </div>
           <div className="places">
             {db.plants.map((p, i) => (
-              <button key={p.speciesId} onClick={() => open(p)}>
+              <button
+                key={p.speciesId}
+                onFocus={() => focus(i)}
+                onPointerEnter={() => focus(i)}
+                onClick={() => open(p)}
+              >
                 <b>{String(i + 1).padStart(2, '0')}</b>
                 {p.region}
               </button>
@@ -105,13 +122,17 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
       </div>
       <div className="spread setup">
         <section>
-          <div className="profile">
-            <img
-              src={
+          <div
+            className="profile"
+            style={{ '--tint': cfg.habitat * 15 - cfg.soil * 12 + 'deg' } as React.CSSProperties}
+          >
+            <Instrument
+              latin={p.latin}
+              origin={Math.abs(p.lat) + '°' + (p.lat < 0 ? 'S' : 'N')}
+              image={
                 p.stages[Math.min(4, p.stages.length) - 1].image ??
                 asset(p.speciesId, Math.min(4, p.stages.length))
               }
-              alt={p.name}
             />
             <div>
               <h2>{p.region}</h2>
@@ -197,18 +218,6 @@ function responseTime(s: Settings) {
   return s.timeMode === 'real'
     ? (responseMs(s) / 3600000).toLocaleString('ru') + ' ч'
     : responseMs(s) / 1000 + ' с'
-}
-export function Health({ b }: { b: RecordBook }) {
-  return (
-    <>
-      <div className="health">
-        <Icon name="heart" />
-        Здоровье <b>{b.health} / 100</b>
-      </div>
-      <progress aria-label="Здоровье" value={b.health} max={100} />
-      <div>Удобрения · {b.fertilizer}</div>
-    </>
-  )
 }
 export function Tags({ p, b }: { p: Plant; b: RecordBook }) {
   return (

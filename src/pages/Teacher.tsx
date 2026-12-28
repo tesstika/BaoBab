@@ -11,7 +11,8 @@ import {
   type RecordBook,
 } from '../domain/platform'
 import { games, lesson, plants } from '../content/catalog'
-import { Health, Tags } from './Catalog'
+import { Health } from '../components/Health'
+import { Tags } from './Catalog'
 import { asset } from '../assets/speciesAssets'
 export function Teacher(app: App) {
   const [edit, set] = useState(false)

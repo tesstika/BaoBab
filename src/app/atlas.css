@@ -315,7 +315,7 @@ nav small {
 .scene.damage .crown {
   filter: sepia(0.55) saturate(0.75) brightness(1.13) contrast(1.14);
 }
-.scene.storm {
+.sky {
   background:
     radial-gradient(ellipse at 50% 57%, #c1d0d5 0%, transparent 72%),
     linear-gradient(150deg, #415869, #627d8b 60%, #445c6c);
@@ -704,23 +704,6 @@ aside svg {
   color: var(--muted);
   font-weight: 400;
 }
-progress {
-  display: block;
-  width: 100%;
-  height: 8px;
-  border: 0;
-  margin: 11px 0 18px;
-  border-radius: 5px;
-  overflow: hidden;
-  background: #d9dccf;
-}
-progress::-webkit-progress-bar {
-  background: #d9dccf;
-}
-progress::-webkit-progress-value {
-  background: var(--sage);
-  border-radius: 5px;
-}
 .tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -897,12 +880,7 @@ fieldset button.primary {
   .result {
     order: -2;
   }
-  .scene.storm {
-    height: min(420px, 86vw);
-  }
-  .scene.storm :is(.plate, .annotations) {
-    height: 96%;
-  }
+
   .presenter {
     justify-content: center;
   }

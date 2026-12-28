@@ -1,7 +1,8 @@
 import { animate } from 'animejs'
+import { reduced } from './motion'
 
 // One canvas per mounted storm. Static rendering uses the same particles at rest.
-function hail(canvas: HTMLCanvasElement, moving: boolean, kind: string) {
+export function hail(canvas: HTMLCanvasElement, moving: boolean, kind: string) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return () => {}
   const context = ctx
@@ -88,36 +89,33 @@ function hail(canvas: HTMLCanvasElement, moving: boolean, kind: string) {
   }
 }
 
-export function mountWeather(crown: HTMLElement, canvas: HTMLCanvasElement | null, kind = 'hail') {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let dispose = () => {}
-  function update() {
-    dispose()
-    if (document.hidden) return
-    const moving = !reduce.matches
-    const stop = canvas && hail(canvas, moving, kind)
-    const amplitude = canvas ? 2 : 0.65
-    const sway =
-      moving &&
-      animate(crown, {
-        skewX: [-amplitude, amplitude],
-        scaleY: [1, 1.004],
-        duration: canvas ? 1300 : 3900,
-        alternate: true,
-        loop: true,
-        ease: 'inOutSine',
-      })
-    dispose = () => {
-      if (sway) sway.revert()
-      stop?.()
-    }
+// Keep the last particle field alive throughout the lighting transition.
+export function mountWeather(canvas: HTMLCanvasElement, kind: string) {
+  let stop = () => {}
+  const sync = () => {
+    stop()
+    if (!document.hidden) stop = hail(canvas, !reduced.matches, kind)
   }
-  update()
-  document.addEventListener('visibilitychange', update)
-  reduce.addEventListener('change', update)
+  sync()
+  document.addEventListener('visibilitychange', sync)
   return () => {
-    document.removeEventListener('visibilitychange', update)
-    reduce.removeEventListener('change', update)
-    dispose()
+    stop()
+    document.removeEventListener('visibilitychange', sync)
+  }
+}
+
+export function sway(crown: HTMLElement, storm: boolean) {
+  // Resume from the actual angle on recovery, without resetting to a fixed endpoint.
+  const amplitude = storm ? 1.55 : 0.5
+  const a = animate(crown, {
+    skewX: [{ to: amplitude }, { to: -amplitude }],
+    rotate: [{ to: -amplitude * 0.13 }, { to: amplitude * 0.13 }],
+    duration: storm ? 2900 : 7900,
+    alternate: true,
+    loop: true,
+    ease: 'inOutSine',
+  })
+  return () => {
+    a.cancel()
   }
 }

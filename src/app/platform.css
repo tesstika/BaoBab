@@ -8,8 +8,6 @@ button:disabled:not(.primary):not([aria-current]):not(.map button, nav button) {
 .links,
 .row,
 .between,
-.steps,
-.preview,
 .tags,
 .process {
   display: flex;
@@ -106,119 +104,31 @@ label {
 [role='alert'] {
   color: #a5361e;
 }
-.hero {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  position: relative;
-  background: var(--paper);
-}
-.hero h1 {
-  font-size: clamp(72px, 8.2vw, 130px);
-  line-height: 0.84;
-  letter-spacing: -0.05em;
-  margin: 28px 0;
-}
-.hero em {
-  color: var(--sage);
-  font-style: normal;
-}
-.hero p {
-  font-size: clamp(17px, 1.3vw, 20px);
-  max-width: 58ch;
-  line-height: 1.55;
-  color: #414c43;
-}
-.hero .primary {
-  width: fit-content;
-  padding: 0 25px;
-  min-height: 55px;
-  margin-top: 27px;
-  font-size: 16px;
-  gap: 20px;
-}
-.hero figure {
-  position: relative;
-  height: clamp(580px, 69vh, 780px);
-  margin: 0;
-  display: grid;
-  place-items: center;
-}
-.hero img,
 .entry img,
 .profile img,
-.preview img,
 .collection img,
 .process img {
   mix-blend-mode: multiply;
   filter: brightness(1.06) contrast(1.12);
   object-fit: contain;
 }
-.hero img {
-  /* Bring the scanned paper to neutral white before multiplying onto the folio. */
-  filter: brightness(1.08) contrast(1.12);
-  height: 100%;
-  width: 100%;
-  position: absolute;
-}
-.hero figcaption,
-.hero figure .eyebrow {
-  position: absolute;
-  right: 2%;
-  font: 13px var(--mono);
-  color: var(--sage);
-}
-.hero figcaption {
-  bottom: 6%;
-}
-.hero figure .eyebrow {
-  top: 8%;
-  color: var(--copper);
-}
-.hero .ruler {
-  left: 8%;
-}
-.steps {
-  padding: 22px 0;
-  border-block: 1px solid var(--line);
-  justify-content: space-between;
-}
-.steps div,
 .entry,
 .places button {
   display: flex;
   align-items: center;
   gap: 15px;
 }
-.steps b,
 .entry b,
 .places b,
 .step b {
   color: var(--copper);
   font: 16px var(--mono);
 }
-.steps b {
-  border: 1px solid #c9b698;
-  border-radius: 50%;
-  padding: 10px;
-  font-size: 14px;
-}
-.preview {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-top: 22px;
-}
-.preview button,
 .entry {
   text-align: left;
   justify-content: start;
   font: 600 25px/1.05 var(--display);
 }
-.preview img {
-  width: 66px;
-  height: 90px;
-}
-.preview small,
 .entry small {
   display: block;
   font: 13px/1.5 var(--mono);
@@ -445,27 +355,8 @@ label {
 .editor .between button {
   color: #922f1b;
 }
-.scene {
-  animation: appear 0.38s ease-out;
-}
-.scene:is(.pests, .disease, .rot, .cultural_felling) {
-  background: radial-gradient(ellipse, #eed7a9, #836349);
-}
 .plate[data-soil='hydro'] .roots {
   filter: hue-rotate(135deg) saturate(0.48) brightness(1.15);
-}
-@keyframes appear {
-  from {
-    opacity: 0.6;
-  }
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .scene {
-    animation: none;
-  }
 }
 nav {
   overflow-x: auto;
@@ -569,12 +460,6 @@ body:has(.wide) {
   .catalog {
     grid-template-columns: 1fr 1.5fr;
   }
-  .steps div {
-    max-width: 31%;
-  }
-  .preview {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 @media (max-width: 1023px) {
   .links {
@@ -597,22 +482,6 @@ body:has(.wide) {
   .editor .care {
     position: static;
   }
-  .hero {
-    padding-top: 32px;
-  }
-  .hero h1 {
-    font-size: 70px;
-  }
-  .hero figure {
-    height: 460px;
-  }
-  .hero .ruler {
-    left: 0;
-  }
-  .steps {
-    margin-top: 30px;
-    font-size: 14px;
-  }
   .entry {
     min-height: 95px;
   }
@@ -627,39 +496,9 @@ body:has(.wide) {
   .heading {
     padding: 20px 0;
   }
-  .hero,
   .profile,
-  .fields,
-  .preview {
+  .fields {
     grid-template-columns: 100%;
-  }
-  .hero h1 {
-    font-size: 68px;
-    margin: 20px 0;
-  }
-  .hero p {
-    font-size: 16px;
-  }
-  .hero .primary {
-    font-size: 15px;
-    width: 100%;
-    padding: 0 10px;
-  }
-  .hero figure {
-    height: 385px;
-  }
-  .hero .eyebrow {
-    font-size: 11px;
-  }
-  .hero .ruler {
-    left: 3%;
-  }
-  .steps {
-    display: grid;
-    margin: 0;
-  }
-  .steps div {
-    max-width: 100%;
   }
   .links {
     gap: 16px;

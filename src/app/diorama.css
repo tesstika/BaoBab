@@ -1,0 +1,110 @@
+.gauge {
+  height: 10px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #d6d9cd;
+  margin: 10px 0 18px;
+  position: relative;
+}
+.gauge i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.gauge:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #f6f2e988 calc(10% - 2px) 10%);
+}
+.supply {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.result.loss {
+  color: #7d2715;
+  background: #ffddbe;
+  border: 0;
+  border-left: 5px solid #d95338;
+  font-weight: 600;
+}
+.scene .sky,
+.contours {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene .sky,
+.scene canvas {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.scene.storm .sky,
+.scene.storm canvas {
+  opacity: 1;
+}
+.scene:is(.pests, .disease, .rot, .cultural_felling) .sky {
+  background: radial-gradient(ellipse, #eed7a9, #836349);
+}
+.plate,
+.plate img,
+.leader,
+.weather,
+.caption,
+.ruler {
+  transition:
+    filter 700ms ease,
+    color 700ms ease;
+}
+.scene .leader {
+  border: 0;
+}
+.leader svg {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  bottom: 0;
+  height: 1px;
+  color: var(--line-color);
+}
+.scene .contours {
+  background: repeating-radial-gradient(circle, #9c794728 0 1px, transparent 1px 57px);
+  opacity: 0.5;
+  inset: -10%;
+  transform: translate3d(calc(var(--dx, 0px) * 0.45), calc(var(--dy, 0px) * 0.45), 0);
+}
+.scene canvas {
+  transform: translate3d(calc(var(--dx, 0px) * -0.32), calc(var(--dy, 0px) * -0.32), 0) scale(1.05);
+}
+.nutrients i {
+  position: absolute;
+  opacity: 0;
+  width: 6px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffdf88;
+  box-shadow: 0 0 10px 5px #ffcf5288;
+}
+.nutrients i:nth-child(odd) {
+  background: #b4ff97;
+  box-shadow: 0 0 10px 5px #67cf6a88;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.nutrients {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 63%, #ffcf6a77, #63db782b 24%, transparent 50%);
+  mix-blend-mode: screen;
+}

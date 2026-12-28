@@ -3,16 +3,23 @@ import { useEffect, useRef, useState } from 'react'
 import { LocalRepository, guard, type App, type PlatformRepository } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
 import { Icon } from '../components/Icon'
-import { Landing, Auth } from '../pages/Entry'
+import { Landing } from '../pages/Landing'
+import { useReduced, depth, bounce, followActive } from '../components/motion'
+import { animate, stagger } from 'animejs'
+import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
 import { Teacher } from '../pages/Teacher'
 import './atlas.css'
 import './platform.css'
+import './diorama.css'
+import './exhibition.css'
 const repo: PlatformRepository = new LocalRepository(localStorage)
 function Platform() {
   const [db, set] = useState(() => repo.load()),
     [url, route] = useState(location.pathname)
+  const off = useReduced()
+  const pending = useRef('')
   const drawer = useRef<HTMLDialogElement>(null)
   const user = db.users.find((u) => u.id === db.session)
   const path = guard(url, user)
@@ -36,7 +43,51 @@ function Platform() {
     }
     window.scrollTo(0, 0)
   }, [path])
+  useEffect(() => {
+    const clean = Array.from(document.querySelectorAll<HTMLElement>('.links,.tabs')).map(followActive)
+    return () => clean.forEach((fn) => fn())
+  }, [path, user?.id])
+  useEffect(() => {
+    if (off) return
+    const main = document.querySelector('main')!
+    const entries = main.querySelectorAll(
+      '.heading,.intro,.auth,.entry,.cartography,.profile,.setup .folio,.collection article,.editor>section,.editor>.folio,.side>article',
+    )
+    const reveal = entries.length
+      ? animate(entries, {
+          translateY: [14, 0],
+          opacity: [0.15, 1],
+          duration: 450,
+          delay: stagger(48),
+          ease: 'outCubic',
+          onComplete: () => {
+            entries.forEach((el) => (el as HTMLElement).style.removeProperty('transform'))
+          },
+        })
+      : null
+    const clear = Array.from(main.querySelectorAll<HTMLElement>('.entry,.profile,.collection article')).map(
+      (el) => depth(el),
+    )
+    function press(e: Event) {
+      if (!(e.target instanceof Element)) return
+      const node = e.target.closest(
+        '.switch button,.game label,.step,.game input,.game select,.primary,.tabs button',
+      )
+      if (node) animate(node, { scale: [0.965, 1], ease: bounce })
+    }
+    main.addEventListener('click', press)
+    return () => {
+      reveal?.revert()
+      clear.forEach((fn) => fn())
+      main.removeEventListener('click', press)
+    }
+  }, [path, off, user?.id])
   function go(to: string) {
+    if (!user && to.startsWith('/plant/')) pending.current = to
+    else if (to === '/catalog' && pending.current) {
+      to = pending.current
+      pending.current = ''
+    } else pending.current = ''
     drawer.current?.close()
     history.pushState(null, '', to)
     route(to)
@@ -75,9 +126,26 @@ function Platform() {
           <div className="links">
             {user ? (
               <>
-                <button onClick={() => go('/catalog')}>Каталог</button>
-                <button onClick={() => go('/my-plants')}>Мои растения</button>
-                {user.role === 'teacher' && <button onClick={() => go('/teacher')}>Кабинет</button>}
+                <button
+                  aria-current={page === 'catalog' || page === 'plant' ? 'page' : undefined}
+                  onClick={() => go('/catalog')}
+                >
+                  Каталог
+                </button>
+                <button
+                  aria-current={page === 'my-plants' || page === 'watch' ? 'page' : undefined}
+                  onClick={() => go('/my-plants')}
+                >
+                  Мои растения
+                </button>
+                {user.role === 'teacher' && (
+                  <button
+                    aria-current={page === 'teacher' ? 'page' : undefined}
+                    onClick={() => go('/teacher')}
+                  >
+                    Кабинет
+                  </button>
+                )}
                 <button title={user.name} onClick={() => save({ session: undefined }, '/')}>
                   Выйти
                 </button>
@@ -93,9 +161,9 @@ function Platform() {
           </button>
         </div>
       </header>
-      <main className="wrap" key={path + user?.id}>
+      <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id}>
         {!page ? (
-          <Landing {...app} />
+          <Landing {...app} showJury={() => drawer.current?.showModal()} />
         ) : page === 'auth' ? (
           <Auth {...app} />
         ) : page === 'teacher' ? (

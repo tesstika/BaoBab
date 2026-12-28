@@ -3,7 +3,9 @@ import { asset } from '../assets/speciesAssets'
 import { threats } from '../domain/platform'
 import type { EventKind } from '../domain/types'
 import { Icon } from './Icon'
-import { mountWeather } from './weather'
+import { mountWeather, sway } from './weather'
+import { animate, stagger } from 'animejs'
+import { bounce, depth, trace, useReduced } from './motion'
 
 interface Plate {
   source: string
@@ -88,7 +90,75 @@ const plates: Record<number, Plate> = {
   },
 }
 
+// Cut only through bare stem above the moss. Points follow the negative
+// space between lowest branches and the upper silhouette of the ground.
+const cuts: Record<number, { joint: number; edge: number[][] }> = {
+  2: {
+    joint: 59.5,
+    edge: [
+      [0, 46],
+      [42, 46],
+      [45, 58],
+      [47, 59.5],
+      [49.6, 59.5],
+      [51, 58],
+      [59, 58],
+      [61, 46],
+      [100, 46],
+    ],
+  },
+  3: {
+    joint: 59.4,
+    edge: [
+      [0, 51],
+      [40, 54],
+      [47, 59.4],
+      [52, 59.4],
+      [60, 54],
+      [100, 51],
+    ],
+  },
+  4: {
+    joint: 59.75,
+    edge: [
+      [0, 56],
+      [26, 58],
+      [43, 59.75],
+      [56, 59.75],
+      [68, 59.7],
+      [73, 57],
+      [100, 55],
+    ],
+  },
+  5: {
+    joint: 60.5,
+    edge: [
+      [0, 55],
+      [26, 58],
+      [40, 61],
+      [46, 60.5],
+      [54, 60.5],
+      [60, 61],
+      [73, 58.8],
+      [100, 55],
+    ],
+  },
+  6: {
+    joint: 61.7,
+    edge: [
+      [0, 56],
+      [25, 62.2],
+      [37, 62.8],
+      [46, 61.7],
+      [54, 61.7],
+      [62, 62.8],
+      [75, 62.8],
+      [100, 57],
+    ],
+  },
+}
 interface Scene {
+  pulse?: string
   number: number
   title: string
   kind?: EventKind
@@ -99,8 +169,29 @@ interface Scene {
   substrate: string
 }
 
-export function PlantRendererAdapter({ number, title, kind, id, latin, image, damaged, substrate }: Scene) {
+export function PlantRendererAdapter({
+  pulse,
+  number,
+  title,
+  kind,
+  id,
+  latin,
+  image,
+  damaged,
+  substrate,
+}: Scene) {
   const storm = !!kind
+  const off = useReduced()
+  const chamber = useRef<HTMLDivElement>(null)
+  const [weather, setWeather] = useState(kind)
+  useEffect(() => {
+    if (kind || off) {
+      setWeather(kind)
+      return
+    }
+    const timer = setTimeout(() => setWeather(undefined), 720)
+    return () => clearTimeout(timer)
+  }, [kind, off])
   const generic: Plate = {
     source: image ?? asset(id, number),
     collar: [50, 62],
@@ -125,8 +216,13 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
     kind === 'hail' && number === 4 && index === 0 ? 'Угроза для почки' : organs[index][0]
   // Match collar (50%, 62%) and soil baseline (89.5%) across all six crops.
   const soilHeight = (100 * 27.5) / (base - cy)
+  const cut = id === 'picea-abies' && !image ? cuts[number] : undefined
+  const joint = cut?.joint ?? cy
+  const edge = (overlap: number) => cut?.edge.map(([u, v]) => u + '% ' + (v + overlap) + '%').join(',')
   const x = (u: number) => 50 + ((u - cx) * width) / 100
-  const y = (v: number, height = v < cy ? crownHeight : soilHeight) => 62 + ((v - cy) * height) / 100
+  const jointY = 62 + ((joint - cy) * soilHeight) / 100
+  const y = (v: number, height = v < joint ? crownHeight : soilHeight) =>
+    jointY + ((v - joint) * height) / 100
   const layer = (height: number) => ({
     left: x(0) + '%',
     top: y(0, height) + '%',
@@ -134,27 +230,84 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
     height: height + '%',
     transformOrigin: cx + '% ' + cy + '%',
   })
-  useEffect(() => mountWeather(crown.current!, canvas.current, kind), [kind])
+  useEffect(() => (weather ? mountWeather(canvas.current!, weather) : undefined), [weather, off])
+  useEffect(() => {
+    if (off) {
+      crown.current!.style.transform = ''
+      return
+    }
+    if (cut) return sway(crown.current!, storm)
+  }, [cut, storm, off])
+  useEffect(() => {
+    if (off) return
+    const el = chamber.current!
+    const unbind = depth(el)
+    const stop = trace(el, '.leader path')
+    const bloom = cut ? animate(crown.current!, { scaleY: [0.86, 1], ease: bounce }) : undefined
+    return () => {
+      stop?.()
+      unbind()
+      bloom?.cancel()
+    }
+  }, [off, cut])
+  useEffect(() => {
+    if (off || !pulse) return
+    const glow = animate(chamber.current!.querySelector('.nutrients')!, {
+      opacity: [0, 1, 1, 0],
+      duration: 1880,
+      ease: 'inOutQuad',
+    })
+    const a = animate(chamber.current!.querySelectorAll('.nutrients i'), {
+      translateY: ['0px', '-260px'],
+      opacity: [0, 1, 1, 0],
+      scale: [0.4, 1.3, 0.6],
+      delay: stagger(38),
+      duration: 1300,
+      ease: 'outQuad',
+    })
+    return () => {
+      a.revert()
+      glow.revert()
+    }
+  }, [pulse, off])
   return (
     <section className="specimen" aria-label="Ботаническая иллюстрация">
-      <div className={'scene ' + kind + ' ' + (storm ? 'storm ' : '') + (damaged ? 'damage' : '')}>
+      <div
+        ref={chamber}
+        className={'scene ' + (weather ?? 'day') + ' ' + (storm ? 'storm ' : '') + (damaged ? 'damage' : '')}
+      >
+        <div className="contours" />
+        <div className="sky" />
         <div className="ruler" />
         <div className="plate" data-soil={substrate}>
           <img
             className="roots"
             src={source}
             alt={title}
-            style={{ ...layer(soilHeight), clipPath: 'inset(' + cy + '% 0 0)' }}
+            style={{
+              ...layer(soilHeight),
+              clipPath: cut ? 'polygon(' + edge(-0.2) + ',100% 100%,0 100%)' : undefined,
+            }}
           />
           <img
             className="crown"
             src={source}
             alt=""
             ref={crown}
-            style={{ ...layer(crownHeight), clipPath: 'inset(0 0 ' + (100 - cy) + '%)' }}
+            style={{
+              ...layer(crownHeight),
+              transformOrigin: cx + '% ' + joint + '%',
+              clipPath: cut ? 'polygon(' + edge(0.16) + ',100% 0,0 0)' : undefined,
+              visibility: cut ? 'visible' : 'hidden',
+            }}
           />
         </div>
-        {storm && <canvas ref={canvas} aria-hidden="true" />}
+        <canvas ref={canvas} aria-hidden="true" />
+        <div className="nutrients" aria-hidden="true">
+          {Array.from({ length: 24 }, (_, i) => (
+            <i key={i} style={{ left: 50 + Math.sin(i * 7) * 10 + '%', top: 68 + (i % 7) * 2 + '%' }} />
+          ))}
+        </div>
         <div className="weather">
           <Icon name={storm ? 'hail' : 'sun'} />
           {kind ? threats[kind] : 'Дневной свет'}
@@ -187,6 +340,9 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
               >
                 <span className="leader">
                   <span>{label}</span>
+                  <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={right ? 'M0 0.5H100' : 'M100 0.5H0'} stroke="currentColor" />
+                  </svg>
                 </span>
                 <button
                   className="pin"

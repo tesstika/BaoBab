@@ -1,3 +1,5 @@
+import { animate } from 'animejs'
+import { useReduced } from '../components/motion'
 import { useEffect, useState, useRef } from 'react'
 import { PlantRendererAdapter } from '../components/PlantRendererAdapter'
 import { Icon } from '../components/Icon'
@@ -18,7 +20,8 @@ import {
   type RecordBook,
 } from '../domain/platform'
 import type { App } from '../services/storage'
-import { Health, Tags } from './Catalog'
+import { Health } from '../components/Health'
+import { Tags } from './Catalog'
 
 export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
   const p = db.plants.find((p) => p.speciesId === b.speciesId)!
@@ -89,6 +92,16 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     if (nav && active)
       nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2
   }, [index])
+  const off = useReduced()
+  const feedback = useRef<HTMLDivElement>(null)
+  const failure = b.notice.includes('Здоровье −')
+  useEffect(() => {
+    if (!feedback.current || off || !failure) return
+    const a = animate(feedback.current, { translateX: [-6, 6, -4, 4, 0], duration: 370, ease: 'inOutQuad' })
+    return () => {
+      a.revert()
+    }
+  }, [b.notice, b.history.length, off, failure])
   const next = stages[index + 1]
   return (
     <>
@@ -102,13 +115,24 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
             const locked = !b.unlocked.includes(t.stageId)
             return (
               <button
+                data-index={i + 1}
                 key={t.stageId}
                 disabled={locked || !!event || i === index}
                 aria-current={i === index ? 'step' : undefined}
                 aria-label={t.title + (locked ? ', закрыто' : '')}
                 onClick={() => move(t.stageId)}
               >
-                <span>{i + 1}</span>
+                <span>
+                  <svg viewBox="0 0 42 42" aria-hidden="true">
+                    <circle
+                      cx="21"
+                      cy="21"
+                      r="19"
+                      pathLength="1"
+                      strokeDasharray={i <= index ? '1 1' : '0 1'}
+                    />
+                  </svg>
+                </span>
                 <img src={t.image ?? asset(p.speciesId, i + 1)} alt="" />
                 <small>{t.title}</small>
               </button>
@@ -122,6 +146,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
       <div className="spread">
         <PlantRendererAdapter
           key={b.stageId}
+          pulse={failure ? '' : b.notice ? b.notice + b.health + b.history.length : ''}
           id={p.speciesId}
           latin={p.latin}
           number={index + 1}
@@ -133,7 +158,11 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
         />
         <div className="side">
           {b.notice && (
-            <div className="result" role="status">
+            <div
+              ref={feedback}
+              className={failure ? 'result loss' : 'result'}
+              role={failure ? 'alert' : 'status'}
+            >
               {b.notice}
             </div>
           )}

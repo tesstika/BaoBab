@@ -1,59 +1,5 @@
 import { useState } from 'react'
 import { groups, demos, passwordHash, type App } from '../services/storage'
-import { asset } from '../assets/speciesAssets'
-import { Icon } from '../components/Icon'
-export function Landing({ db, go, user }: App) {
-  const enter = () => go(user ? '/catalog' : '/auth')
-  return (
-    <>
-      <section className="hero">
-        <div>
-          <div className="eyebrow">Интерактивный курс · Ботаника</div>
-          <h1>
-            Вырасти
-            <br />
-            <em>растение</em>
-          </h1>
-          <p>
-            Вырастите растение шаг за шагом: изучайте его строение, этапы развития, географию распространения,
-            условия роста, способы ухода и защиты, а также узнавайте о практическом и культурном значении
-            растений в жизни человека.
-          </p>
-          <button className="primary" onClick={enter}>
-            {user ? 'Открыть каталог растений' : 'Войти или зарегистрироваться'} <Icon name="arrow" />
-          </button>
-        </div>
-        <figure>
-          <span className="ruler" />
-          <img src={asset('hero', 1)} alt="Ель обыкновенная в разрезе почвы" />
-          <figcaption>58°N · Picea abies</figcaption>
-          <span className="eyebrow">Табл. 01</span>
-        </figure>
-      </section>
-      <div className="steps">
-        {['Выберите вид на карте', 'Создайте условия для роста', 'Решайте задачи и защищайте растение'].map(
-          (s, i) => (
-            <div key={s}>
-              <b>0{i + 1}</b>
-              {s}
-            </div>
-          ),
-        )}
-      </div>
-      <div className="preview">
-        {db.plants.slice(0, 4).map((p) => (
-          <button key={p.speciesId} onClick={() => go(user ? '/plant/' + p.speciesId : '/auth')}>
-            <img alt="" src={asset(p.speciesId, p.stages.length)} />
-            <span>
-              {p.name}
-              <small>{p.latin}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-    </>
-  )
-}
 export function Auth({ db, save }: App) {
   const [register, toggle] = useState(false),
     [error, set] = useState('')
