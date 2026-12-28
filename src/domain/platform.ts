@@ -1,0 +1,192 @@
+import type { TimeMode, DifficultyMode, EventKind, AdverseEvent, VersionedContent } from './types'
+
+export const threats = {
+  hail: 'Град',
+  overwatering: 'Переувлажнение',
+  pests: 'Вредители',
+  disease: 'Болезнь',
+  rot: 'Гниль',
+  cultural_felling: 'Риск вырубки',
+}
+export const engines = {
+  quiz: 'Тест',
+  matching: 'Соответствие',
+  grouping: 'Группировка',
+  sequence: 'Последовательность',
+  crossword: 'Кроссворд',
+}
+export type Engine = keyof typeof engines
+export interface Game {
+  type: Engine
+  prompt: string
+  items: string[]
+  options: string[]
+  answers: string[]
+  explanation: string
+}
+export interface Lesson {
+  stageId: string
+  title: string
+  theory: string
+  focus: string
+  image?: string
+  imageName?: string
+  kind: EventKind
+  game: Game
+  reward: number
+  penalty: number
+}
+export interface Material {
+  title: string
+  type: string
+  body: string
+  stageId: string
+}
+export interface Plant extends VersionedContent {
+  name: string
+  latin: string
+  description: string
+  region: string
+  lat: number
+  lon: number
+  habitats: string[]
+  soil: string
+  stages: Lesson[]
+  materials: Material[]
+}
+export interface Settings {
+  timeMode: TimeMode
+  difficultyMode: DifficultyMode
+  habitat: number
+  soil: number
+}
+export interface RecordBook extends VersionedContent, Settings {
+  id: string
+  owner: string
+  stages: Lesson[]
+  stageId: string
+  unlocked: string[]
+  done: string[]
+  health: number
+  fertilizer: number
+  due: number
+  event?: AdverseEvent
+  drafts: Record<string, string[]>
+  notice: string
+  history: { stageId: string; outcome: string; at: number }[]
+}
+export const soils = (p: Plant) => [
+  p.soil,
+  'Торфяная смесь',
+  'Минерально-перлитный субстрат',
+  'Гидропонный модуль',
+]
+export function observe(
+  p: Plant,
+  owner: string,
+  settings: Settings,
+  id = String(crypto.randomUUID()),
+): RecordBook {
+  const stageId = p.stages[0].stageId
+  return {
+    id,
+    owner,
+    speciesId: p.speciesId,
+    contentVersion: p.contentVersion,
+    stages: p.stages,
+    stageId,
+    unlocked: [stageId],
+    done: [],
+    health: 100,
+    fertilizer: 0,
+    drafts: {},
+    history: [],
+    notice: '',
+    ...settings,
+    due: Date.now() + interval(settings),
+  }
+}
+export function lessons(p: Plant, r: RecordBook) {
+  return r.stages.map((old) => p.stages.find((s) => s.stageId === old.stageId) ?? old)
+}
+export const materials = (p: Plant, id: string) => p.materials.filter((m) => !m.stageId || m.stageId === id)
+const interval = (r: Settings) => (r.timeMode === 'real' ? 86400000 : 90000)
+export function responseMs(r: Settings) {
+  const risk = r.difficultyMode === 'realistic' ? (r.habitat + r.soil) * 0.1 : 0
+  return Math.round(interval(r) * (1 - risk))
+}
+export function trigger(r: RecordBook, kind: EventKind, now = Date.now()): RecordBook {
+  return {
+    ...r,
+    notice: '',
+    event: { stageId: r.stageId, kind, id: crypto.randomUUID(), deadline: now + responseMs(r) },
+  }
+}
+export function jump(r: RecordBook, id: string): RecordBook {
+  const i = r.stages.findIndex((s) => s.stageId === id)
+  if (i < 0) return r
+  return {
+    ...r,
+    stageId: id,
+    event: undefined,
+    due: Date.now() + interval(r),
+    notice: '',
+    unlocked: Array.from(new Set([...r.unlocked, ...r.stages.slice(0, i + 1).map((s) => s.stageId)])),
+  }
+}
+// Ordinary navigation must never reopen a stage locked by a teacher.
+export function visit(r: RecordBook, id: string): RecordBook {
+  if (r.event || !r.unlocked.includes(id)) return r
+  return { ...jump(r, id), unlocked: r.unlocked }
+}
+export function evaluate(game: Game, values: string[]) {
+  return (
+    game.answers.length === values.length &&
+    game.answers.every((v, i) => v.trim().toUpperCase() === values[i]?.trim().toUpperCase())
+  )
+}
+export const cost = (r: Settings, s: Lesson) => s.penalty + (r.difficultyMode === 'realistic' ? 5 : 0)
+export function finish(
+  r: RecordBook,
+  s: Lesson,
+  outcome: 'success' | 'failed' | 'expired',
+  now = Date.now(),
+  advance = true,
+): RecordBook {
+  if (r.stageId !== s.stageId || (!r.event && r.done.includes(s.stageId))) return r
+  if (r.event && now >= r.event.deadline) outcome = 'expired'
+  const ok = outcome === 'success',
+    first = ok && advance && !r.done.includes(s.stageId)
+  const next = r.stages[r.stages.findIndex((t) => t.stageId === s.stageId) + 1]
+  const gained = first ? s.reward : 0,
+    lost = ok ? 0 : Math.min(r.health, cost(r, s))
+  return {
+    ...r,
+    event: undefined,
+    due: now + interval(r),
+    health: r.health - lost,
+    fertilizer: r.fertilizer + gained,
+    unlocked:
+      first && next && !r.unlocked.includes(next.stageId) ? [...r.unlocked, next.stageId] : r.unlocked,
+    done: first ? [...r.done, s.stageId] : r.done,
+    history: [...r.history, { stageId: r.stageId, outcome, at: now }],
+    notice: ok
+      ? first
+        ? 'Этап пройден. Удобрения +' + gained
+        : 'Угроза устранена.'
+      : (outcome === 'expired' ? 'Время истекло. ' : 'Попробуйте ещё раз. ') + 'Здоровье −' + lost,
+  }
+}
+export function tick(r: RecordBook, s: Lesson, now: number) {
+  if (r.event) return now >= r.event.deadline ? finish(r, s, 'expired', now) : r
+  return now >= r.due && !r.done.includes(s.stageId) ? trigger(r, s.kind, now) : r
+}
+export function feed(r: RecordBook) {
+  if (!r.fertilizer || r.health >= 100 || r.event) return r
+  return {
+    ...r,
+    health: Math.min(100, r.health + 15),
+    fertilizer: r.fertilizer - 1,
+    notice: 'Удобрение внесено. Растение восстанавливается.',
+  }
+}

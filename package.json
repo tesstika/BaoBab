@@ -1,12 +1,13 @@
 {
-  "name": "spruce-pilot",
+  "name": "baobab-platform",
   "version": "1.0.0",
   "description": "Интерактивная образовательная веб-платформа, на которой студенты изучают биологию и географию растений через поэтапное выращивание, наблюдение за биологическими процессами, образовательные мини-игры и реагирование на внешние события.",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",
     "build": "vite build",
-    "verify": "node experiments/spruce-pilot/verify.mjs"
+    "verify": "node scripts/verify-platform.mjs",
+    "demo": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
   },
   "type": "module",
   "dependencies": {
@@ -14,13 +15,19 @@
     "@fontsource/golos-text": "^6.0.0",
     "@fontsource/jetbrains-mono": "^6.0.1",
     "animejs": "^4.5.0",
+    "d3-geo": "^3.1.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@types/d3-geo": "^3.1.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
     "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
