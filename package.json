@@ -1,0 +1,29 @@
+{
+  "name": "spruce-pilot",
+  "version": "1.0.0",
+  "description": "Интерактивная образовательная веб-платформа, на которой студенты изучают биологию и географию растений через поэтапное выращивание, наблюдение за биологическими процессами, образовательные мини-игры и реагирование на внешние события.",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "verify": "node experiments/spruce-pilot/verify.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "@fontsource/golos-text": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "animejs": "^4.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

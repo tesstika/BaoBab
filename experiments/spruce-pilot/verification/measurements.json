@@ -1,0 +1,181 @@
+{
+  "chromium": "161.0.8219.4",
+  "errors": [],
+  "external": [],
+  "layouts": {
+    "pilot-1440-daylight": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "pilot-1440-hail": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "1440-stage-5": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "1440-stage-6": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "1440-stage-4": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    },
+    "pilot-768-tablet": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "pilot-768-hail": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "768-stage-5": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "768-stage-6": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "768-stage-4": {
+      "width": 768,
+      "client": 768,
+      "overflow": []
+    },
+    "pilot-390-mobile": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "pilot-390-hail": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "390-stage-5": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "390-stage-6": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "390-stage-4": {
+      "width": 390,
+      "client": 390,
+      "overflow": []
+    },
+    "pilot-360-day": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "pilot-360-hail": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "360-stage-5": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "360-stage-6": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "360-stage-4": {
+      "width": 360,
+      "client": 360,
+      "overflow": []
+    },
+    "pilot-430-day": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "pilot-430-hail": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "430-stage-5": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "430-stage-6": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "430-stage-4": {
+      "width": 430,
+      "client": 430,
+      "overflow": []
+    },
+    "pilot-reduced-motion-hail": {
+      "width": 1440,
+      "client": 1440,
+      "overflow": []
+    }
+  },
+  "bytes": {
+    ".woff2": 99436,
+    ".js": 269958,
+    ".css": 13249,
+    ".jpg": 643154,
+    "licenses": 13178,
+    "html": 477
+  },
+  "totalBytes": 1039452,
+  "hail": {
+    "devicePixelRatio": 3,
+    "appliedDpr": 2,
+    "canvas": [
+      1412,
+      1310
+    ],
+    "image": [
+      864,
+      1152
+    ],
+    "rgbaBytes": 3981312,
+    "static": false,
+    "peakSampledJSHeap": 6454411,
+    "appFrames": 362,
+    "frames": 180,
+    "p50": 16.7,
+    "p95": 16.7
+  },
+  "reduced": {
+    "devicePixelRatio": 1,
+    "appliedDpr": 1,
+    "canvas": [
+      706,
+      655
+    ],
+    "image": [
+      864,
+      1152
+    ],
+    "rgbaBytes": 3981312,
+    "static": true,
+    "peakSampledJSHeap": 4774034,
+    "appFrames": 0
+  }
+}
