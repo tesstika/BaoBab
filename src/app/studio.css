@@ -264,9 +264,14 @@
   padding: 3px;
 }
 /* Observation */
+[data-theme='dark'] .intro nav button[aria-current] ~ button span {
+  background: #e8deca;
+  border: 1px solid #d3bf99;
+  outline: 1px solid #ae9976;
+  outline-offset: 3px;
+}
 [data-theme='dark'] .intro nav button[aria-label*='закрыто'] span {
-  background: #918877;
-  box-shadow: inset 0 0 0 2px var(--strong);
+  background: #b7aa91;
 }
 [data-theme='dark'] nav button[aria-label*='закрыто'] img {
   opacity: 0.68;
@@ -412,10 +417,17 @@ body.inspecting {
   translate: -50% -50%;
   width: 42px;
   height: 42px;
-  border: 1px solid #805017;
-  box-shadow: 0 0 0 1px #fff9;
-  outline: 1px dashed #74430b;
-  outline-offset: 6px;
+  border: 1px solid #8e421f;
+  box-shadow: 0 0 0 1px #fffaed;
+}
+.focus-mark::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 2px dashed #8e421f;
+  box-shadow:
+    0 0 0 2px #fffaed,
+    inset 0 0 0 1px #fffaed;
 }
 .loupe {
   position: absolute;

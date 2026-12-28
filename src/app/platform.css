@@ -558,7 +558,7 @@ body:has(.wide) {
   .wide {
     inset: 0;
   }
-  .scene .caption {
+  .scene:is(.storm, .damage) .caption {
     max-width: 50%;
   }
 }

@@ -411,9 +411,13 @@ main.landing {
 .gallery button:hover img {
   scale: 1.045;
 }
+.gallery [data-species='sequoia'] img {
+  transform: scale(1.14);
+}
 .gallery strong {
   font: 600 clamp(25px, 2.3vw, 34px)/1 var(--display);
   min-height: 2em;
+  flex: 1 0 auto;
 }
 .gallery small {
   font: 13px var(--mono);

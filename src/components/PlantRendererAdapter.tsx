@@ -76,6 +76,8 @@ export function PlantRendererAdapter({
   const jointY = 62 + ((joint - cy) * soilHeight) / 100
   const y = (v: number, height = v < joint ? crownHeight : soilHeight) =>
     jointY + ((v - joint) * height) / 100
+  // Number the pins from the apex down without changing the Inspector's tab order.
+  const pins = organs.map((_, i) => i).sort((a, b) => organs[a][2] - organs[b][2])
   const layer = (height: number) => ({
     left: x(0) + '%',
     top: y(0, height) + '%',
@@ -194,7 +196,8 @@ export function PlantRendererAdapter({
               />
             </div>
           )}
-          {organs.map(([name, u, v, side], i) => {
+          {pins.map((i, order) => {
+            const [name, u, v, side] = organs[i]
             const left = x(u)
             const right = side === 'right'
             const label = organLabel(i)
@@ -224,7 +227,7 @@ export function PlantRendererAdapter({
                   aria-pressed={selected === i}
                   onClick={() => select(i)}
                 >
-                  {i + 1}
+                  {order + 1}
                 </button>
               </div>
             )
@@ -253,9 +256,9 @@ export function PlantRendererAdapter({
         </Suspense>
       )}
       <div className="legend" role="group" aria-label="Части растения">
-        {organs.map(([name], i) => (
-          <button key={name} aria-pressed={selected === i} onClick={() => select(i)}>
-            <b>{i + 1}</b>
+        {pins.map((i, order) => (
+          <button key={organs[i][0]} aria-pressed={selected === i} onClick={() => select(i)}>
+            <b>{order + 1}</b>
             {organLabel(i)}
           </button>
         ))}
