@@ -1,0 +1,266 @@
+import { useEffect, useState, useRef } from 'react'
+import { PlantRendererAdapter } from '../components/PlantRendererAdapter'
+import { Icon } from '../components/Icon'
+import { components } from '../components/minigames'
+import { asset } from '../assets/speciesAssets'
+import { games } from '../content/catalog'
+import {
+  cost,
+  engines,
+  evaluate,
+  feed,
+  finish,
+  visit,
+  lessons,
+  materials,
+  threats,
+  tick,
+  type RecordBook,
+} from '../domain/platform'
+import type { App } from '../services/storage'
+import { Health, Tags } from './Catalog'
+
+export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
+  const p = db.plants.find((p) => p.speciesId === b.speciesId)!
+  const stages = lessons(p, b),
+    index = stages.findIndex((s) => s.stageId === b.stageId),
+    s = stages[index]
+  const [teacher, set] = useState(false),
+    [now, clock] = useState(Date.now),
+    [wide, expand] = useState(false)
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!wide) return
+    const target = panel.current
+    const button = target?.querySelector('button')
+    button?.focus()
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') expand(false)
+      if (e.key === 'Tab' && target) {
+        const controls = Array.from(
+          target.querySelectorAll<HTMLElement>('button:enabled,input,select,a,summary'),
+        )
+        const first = controls[0],
+          last = controls.at(-1)!
+        if (e.shiftKey && document.activeElement === first) {
+          last.focus()
+          e.preventDefault()
+        }
+        if (!e.shiftKey && document.activeElement === last) {
+          first.focus()
+          e.preventDefault()
+        }
+      }
+    }
+    document.addEventListener('keydown', escape)
+    return () => document.removeEventListener('keydown', escape)
+  }, [wide])
+  const event = b.event,
+    done = b.done.includes(b.stageId)
+  const extra = event && event.kind !== s.kind
+  const game = extra ? games[event.kind] : s.game,
+    Game = components[game.type]
+  const key = s.stageId + ':' + JSON.stringify(game)
+  const values = b.drafts[key] ?? []
+  const remaining = Math.max(0, Math.ceil(((event?.deadline ?? 0) - now) / 1000))
+  function move(id: string) {
+    update(visit(b, id))
+    set(false)
+    expand(false)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    function advance() {
+      const now = Date.now()
+      if (b.event) clock(now)
+      const next = tick(b, s, now)
+      if (next !== b) {
+        update(next)
+        expand(false)
+      }
+    }
+    advance()
+    const timer = setInterval(advance, 500)
+    return () => clearInterval(timer)
+  }, [b])
+  useEffect(() => {
+    const nav = document.querySelector('nav')
+    const active = nav?.querySelector<HTMLElement>('[aria-current]')
+    if (nav && active)
+      nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2
+  }, [index])
+  const next = stages[index + 1]
+  return (
+    <>
+      <div className="intro">
+        <div>
+          <h1>{p.name}</h1>
+          <div className="latin">{p.latin}</div>
+        </div>
+        <nav aria-label="Этапы роста">
+          {stages.map((t, i) => {
+            const locked = !b.unlocked.includes(t.stageId)
+            return (
+              <button
+                key={t.stageId}
+                disabled={locked || !!event || i === index}
+                aria-current={i === index ? 'step' : undefined}
+                aria-label={t.title + (locked ? ', закрыто' : '')}
+                onClick={() => move(t.stageId)}
+              >
+                <span>{i + 1}</span>
+                <img src={t.image ?? asset(p.speciesId, i + 1)} alt="" />
+                <small>{t.title}</small>
+              </button>
+            )
+          })}
+        </nav>
+        <div className="mobile-stage">
+          Этап {index + 1} из {stages.length} · {s.title}
+        </div>
+      </div>
+      <div className="spread">
+        <PlantRendererAdapter
+          key={b.stageId}
+          id={p.speciesId}
+          latin={p.latin}
+          number={index + 1}
+          title={s.title}
+          image={s.image}
+          damaged={b.health < 100}
+          kind={event?.kind}
+          substrate={['loam', 'peat', 'mineral', 'hydro'][b.soil]}
+        />
+        <div className="side">
+          {b.notice && (
+            <div className="result" role="status">
+              {b.notice}
+            </div>
+          )}
+          {!done || event ? (
+            <article
+              ref={panel}
+              role={wide ? 'dialog' : undefined}
+              aria-modal={wide || undefined}
+              aria-label={game.prompt}
+              className={'game ' + (event ? 'urgent ' : '') + (wide ? 'wide' : '')}
+            >
+              {event && (
+                <div className="alert">
+                  <strong>
+                    <Icon name="hail" />
+                    {threats[event.kind]}
+                  </strong>
+                  <time>
+                    {remaining >= 3600
+                      ? Math.floor(remaining / 3600) +
+                        ':' +
+                        String(Math.floor(remaining / 60) % 60).padStart(2, '0')
+                      : String(Math.floor(remaining / 60)).padStart(2, '0')}
+                    :{String(remaining % 60).padStart(2, '0')}
+                  </time>
+                  <a href="#task">К заданию</a>
+                </div>
+              )}
+              <div className="gameTitle">
+                <span className="eyebrow">
+                  {engines[game.type]} · Ошибка −{cost(b, s)}
+                </span>
+                <button onClick={() => expand(!wide)}>{wide ? 'Свернуть' : 'Развернуть'}</button>
+              </div>
+              <fieldset id="task">
+                <legend>{game.prompt}</legend>
+                <Game
+                  game={game}
+                  values={values}
+                  change={(v) => update({ ...b, notice: '', drafts: { ...b.drafts, [key]: v } })}
+                />
+                {b.difficultyMode === 'forgiving' && (
+                  <details>
+                    <summary>Подсказка</summary>
+                    {game.explanation}
+                  </details>
+                )}
+                <button
+                  className="primary"
+                  disabled={!game.answers.every((_, i) => !!values[i])}
+                  onClick={() => {
+                    const ok = evaluate(game, values)
+                    update(finish(b, s, ok ? 'success' : 'failed', Date.now(), !extra))
+                    expand(false)
+                  }}
+                >
+                  Проверить ответ
+                </button>
+              </fieldset>
+            </article>
+          ) : (
+            <div className="result">
+              <strong>Этап пройден</strong>
+              {game.explanation}
+              {next && b.unlocked.includes(next.stageId) && (
+                <button className="primary" onClick={() => move(next.stageId)}>
+                  Следующий этап <Icon name="arrow" />
+                </button>
+              )}
+            </div>
+          )}
+          <section className="care">
+            <Health b={b} />
+            <button
+              className="primary"
+              disabled={!!event || !b.fertilizer || b.health >= 100}
+              onClick={() => update(feed(b))}
+            >
+              <Icon name="bottle" />
+              Применить удобрение
+            </button>
+            <Tags p={p} b={b} />
+          </section>
+          <article className="folio">
+            <div className="tabs">
+              <button aria-pressed={!teacher} onClick={() => set(false)}>
+                <Icon name="book" />
+                Теория
+              </button>
+              <button aria-pressed={teacher} onClick={() => set(true)}>
+                <Icon name="folder" />
+                Материалы преподавателя
+              </button>
+            </div>
+            <div className="study">
+              <div className="eyebrow">
+                Этап {index + 1} из {stages.length}
+              </div>
+              <h2>{s.title}</h2>
+              {teacher ? (
+                materials(p, b.stageId).length ? (
+                  materials(p, b.stageId).map((m, i) => (
+                    <div key={i}>
+                      <h3>{m.title}</h3>
+                      {m.body.startsWith('data:image/') && m.type === 'Иллюстрация / схема' ? (
+                        <img className="material" alt={m.title} src={m.body} />
+                      ) : (
+                        <p>{m.body}</p>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p>Материалов пока нет.</p>
+                )
+              ) : (
+                <>
+                  <p>{s.theory}</p>
+                  <aside>
+                    <Icon name="eye" />
+                    {s.focus}
+                  </aside>
+                </>
+              )}
+            </div>
+          </article>
+        </div>
+      </div>
+    </>
+  )
+}

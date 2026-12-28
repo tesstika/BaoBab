@@ -1,0 +1,165 @@
+import { createRoot } from 'react-dom/client'
+import { useEffect, useRef, useState } from 'react'
+import { LocalRepository, guard, type App, type PlatformRepository } from '../services/storage'
+import { jump, trigger, threats, type RecordBook } from '../domain/platform'
+import { Icon } from '../components/Icon'
+import { Landing, Auth } from '../pages/Entry'
+import { Catalog, Card, MyPlants } from '../pages/Catalog'
+import { Watch } from '../pages/Watch'
+import { Teacher } from '../pages/Teacher'
+import './atlas.css'
+import './platform.css'
+const repo: PlatformRepository = new LocalRepository(localStorage)
+function Platform() {
+  const [db, set] = useState(() => repo.load()),
+    [url, route] = useState(location.pathname)
+  const drawer = useRef<HTMLDialogElement>(null)
+  const user = db.users.find((u) => u.id === db.session)
+  const path = guard(url, user)
+  const [, page, id] = path.split('/')
+  const plant = db.plants.find((p) => p.speciesId === id)
+  const book = page === 'watch' ? db.books.find((b) => b.id === id && b.owner === user?.id) : undefined
+  useEffect(() => {
+    const sync = () => set(repo.load()),
+      back = () => route(location.pathname)
+    window.addEventListener('storage', sync)
+    window.addEventListener('popstate', back)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('popstate', back)
+    }
+  }, [])
+  useEffect(() => {
+    if (path !== url) {
+      history.replaceState(null, '', path)
+      route(path)
+    }
+    window.scrollTo(0, 0)
+  }, [path])
+  function go(to: string) {
+    drawer.current?.close()
+    history.pushState(null, '', to)
+    route(to)
+  }
+  const save: App['save'] = (patch, to) => {
+    const next = { ...db, ...patch }
+    try {
+      repo.save(next)
+    } catch {
+      alert('Не удалось сохранить изменения. Проверьте свободное место в браузере.')
+      return false
+    }
+    set(next)
+    if (to) go(to)
+    return true
+  }
+  function update(b: RecordBook, to?: string) {
+    return save({ books: db.books.map((old) => (old.id === b.id ? b : old)) }, to)
+  }
+  const app: App = { db, user: user!, go, save, update }
+  function present(b: RecordBook) {
+    update(b)
+    drawer.current?.close()
+    window.scrollTo(0, 0)
+  }
+  const role = (session: string, to: string) => save({ session }, to)
+  const anna = db.books.find((b) => b.owner === 'anna' && b.speciesId === 'picea-abies')!
+  return (
+    <>
+      <header>
+        <div className="wrap mast">
+          <button className="brand" onClick={() => go('/')}>
+            <Icon name="atlas" />
+            Ботанический атлас
+          </button>
+          <div className="links">
+            {user ? (
+              <>
+                <button onClick={() => go('/catalog')}>Каталог</button>
+                <button onClick={() => go('/my-plants')}>Мои растения</button>
+                {user.role === 'teacher' && <button onClick={() => go('/teacher')}>Кабинет</button>}
+                <button title={user.name} onClick={() => save({ session: undefined }, '/')}>
+                  Выйти
+                </button>
+              </>
+            ) : (
+              page !== 'auth' && <button onClick={() => go('/auth')}>Войти</button>
+            )}
+          </div>
+          <button className="jury" onClick={() => drawer.current?.showModal()}>
+            <Icon name="jury" />
+            Режим жюри
+            <Icon name="down" />
+          </button>
+        </div>
+      </header>
+      <main className="wrap" key={path + user?.id}>
+        {!page ? (
+          <Landing {...app} />
+        ) : page === 'auth' ? (
+          <Auth {...app} />
+        ) : page === 'teacher' ? (
+          <Teacher {...app} />
+        ) : page === 'plant' && plant ? (
+          <Card {...app} plant={plant} />
+        ) : page === 'my-plants' ? (
+          <MyPlants {...app} />
+        ) : book ? (
+          <Watch {...app} book={book} />
+        ) : (
+          <Catalog {...app} />
+        )}
+      </main>
+      <dialog className="drawer" ref={drawer} aria-label="Режим жюри">
+        <button className="zoom" aria-label="Закрыть" onClick={() => drawer.current?.close()}>
+          <Icon name="close" />
+        </button>
+        <h2>Режим жюри</h2>
+        <div className="stack">
+          <button onClick={() => role('anna', '/my-plants')}>Студент: Анна Иванова</button>
+          <button onClick={() => role('teacher', '/teacher')}>Преподаватель: Елена Соколова</button>
+          <div className="eyebrow">Навигация</div>
+          <button onClick={() => go('/')}>Лэндинг</button>
+          <button onClick={() => role(user?.id ?? 'anna', '/catalog')}>Каталог и карта</button>
+          <button onClick={() => role('anna', '/watch/' + anna.id)}>Наблюдение: Ель</button>
+          <button onClick={() => role('teacher', '/teacher')}>Кабинет преподавателя</button>
+          {book && (
+            <>
+              <div className="eyebrow">Перейти на этап</div>
+              <div className="row">
+                {book.stages.map((s, i) => (
+                  <button key={s.stageId} onClick={() => present(jump(book, s.stageId))}>
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <div className="row">
+                {Object.entries(threats).map(([k, label]) => (
+                  <button key={k} onClick={() => present(trigger(book, k as keyof typeof threats))}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => present({ ...jump(book, book.stageId), notice: 'Угроза устранена.' })}>
+                Устранить угрозу
+              </button>
+              <button onClick={() => present({ ...book, fertilizer: book.fertilizer + 1 })}>
+                Добавить удобрение
+              </button>
+            </>
+          )}
+          <button
+            className="reset"
+            onClick={() => {
+              set(repo.reset())
+              go('/')
+            }}
+          >
+            Сбросить демо-сценарий
+          </button>
+        </div>
+      </dialog>
+    </>
+  )
+}
+createRoot(document.getElementById('root')!).render(<Platform />)
