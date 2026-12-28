@@ -1,0 +1,43 @@
+# Original client materials & private assets (keep local only, never push without authorization)
+Техническое задание.pdf
+ideaFunctions(old,designIsVeryBad).html
+client-materials/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Dependencies & caches
+node_modules/
+.pnpm-store/
+.bun/
+.cache/
+.parcel-cache/
+.turbo/
+.vite/
+.next/
+.nuxt/
+.svelte-kit/
+.astro/
+
+# Build outputs
+dist/
+build/
+out/
+coverage/
+
+# Temporary experiments, raw generation scratch, and OS/editor files
+experiments/scratch/
+tmp/
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
