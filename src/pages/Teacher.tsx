@@ -166,6 +166,7 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
               </label>
             ))}
           </div>
+          <small className="hint">Текущий этап открыт автоматически</small>
         </div>
         <label>
           Активное событие

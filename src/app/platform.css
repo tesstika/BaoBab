@@ -2,7 +2,7 @@ main {
   padding-bottom: 54px;
   overflow-wrap: anywhere;
 }
-button:disabled:not(.primary):not([aria-current]):not(.map button) {
+button:disabled:not(.primary):not([aria-current]):not(.map button, nav button) {
   opacity: 0.54;
 }
 .links,
@@ -111,7 +111,7 @@ label {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   position: relative;
-  background: radial-gradient(ellipse at 75% 45%, #fffdf7, transparent 58%);
+  background: var(--paper);
 }
 .hero h1 {
   font-size: clamp(72px, 8.2vw, 130px);
@@ -155,6 +155,8 @@ label {
   object-fit: contain;
 }
 .hero img {
+  /* Bring the scanned paper to neutral white before multiplying onto the folio. */
+  filter: brightness(1.08) contrast(1.12);
   height: 100%;
   width: 100%;
   position: absolute;
@@ -320,6 +322,12 @@ label {
   padding-top: 15px;
   font-size: 15px;
 }
+.stage-count,
+.places b,
+.entry b {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .places button {
   justify-content: start;
   text-align: left;
@@ -341,6 +349,20 @@ label {
 .outline li::marker {
   font: 14px var(--mono);
   color: var(--copper);
+}
+.hint {
+  color: var(--muted);
+  display: block;
+  margin-top: 6px;
+}
+.setup .hint {
+  margin-top: -10px;
+}
+.editor .primary {
+  max-width: 280px;
+}
+.setup .switch button {
+  white-space: nowrap;
 }
 .switch {
   display: flex;
@@ -459,7 +481,10 @@ nav button:disabled:not([aria-current]) span {
   border-color: #aaa;
 }
 nav small {
-  line-height: 1.15;
+  line-height: 1.25;
+  padding-inline: 5px;
+  text-wrap: balance;
+  max-width: 100%;
 }
 .game:not(.urgent) {
   border-color: var(--line);
@@ -722,11 +747,9 @@ nav button[aria-current] span {
   background: var(--sage);
   color: white;
 }
-nav button:disabled:not([aria-current]) {
-  opacity: 0.74;
-}
+
 nav button[aria-label*='закрыто'] img {
-  filter: grayscale(1);
+  filter: brightness(1.06) contrast(1.12) grayscale(1);
   opacity: 0.45;
 }
 .game .pair label {

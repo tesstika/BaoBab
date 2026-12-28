@@ -16,6 +16,40 @@ interface Plate {
 
 // Coordinates are percentages in the source artwork. Base marks the lower soil corner.
 const plates: Record<number, Plate> = {
+  1: {
+    source: asset('picea-abies', 1),
+    // Use the centre of the sowing spot before a collar exists.
+    collar: [48.45, 65.25],
+    width: 100,
+    crownHeight: 100,
+    base: 92,
+    organs: [
+      ['Крылатое семя', 48.45, 65.25, 'right'],
+      ['Гумусовый слой', 31, 71.4, 'left'],
+    ],
+  },
+  2: {
+    source: asset('picea-abies', 2),
+    collar: [48.1, 65.15],
+    width: 100,
+    crownHeight: 100,
+    base: 92,
+    organs: [
+      ['Подсемядольное колено', 48.1, 58.8, 'right'],
+      ['Зародышевый корешок', 46.4, 76.8, 'left'],
+    ],
+  },
+  3: {
+    source: asset('picea-abies', 3),
+    collar: [49.1, 64.9],
+    width: 100,
+    crownHeight: 100,
+    base: 92,
+    organs: [
+      ['Семядольная хвоя', 64.1, 33.6, 'right'],
+      ['Главный корень', 46.4, 76, 'left'],
+    ],
+  },
   4: {
     source: asset('picea-abies', 4),
     collar: [49.2, 64.5],
@@ -87,7 +121,9 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
     base,
     organs,
   } = (id === 'picea-abies' && !image && plates[number]) || generic
-  // Match collar (50%, 62%) and soil baseline (89.5%) across all three crops.
+  const organLabel = (index: number) =>
+    kind === 'hail' && number === 4 && index === 0 ? 'Угроза для почки' : organs[index][0]
+  // Match collar (50%, 62%) and soil baseline (89.5%) across all six crops.
   const soilHeight = (100 * 27.5) / (base - cy)
   const x = (u: number) => 50 + ((u - cx) * width) / 100
   const y = (v: number, height = v < cy ? crownHeight : soilHeight) => 62 + ((v - cy) * height) / 100
@@ -127,10 +163,18 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
           <Icon name="zoom" />
         </button>
         <div className="annotations">
+          {number === 1 && organs.length > 0 && (
+            <div className="seed-detail" aria-hidden="true">
+              <img src={source} alt="" style={{ transform: 'translate(-' + cx + '%, -' + cy + '%)' }} />
+            </div>
+          )}
           {organs.map(([name, u, v, side], i) => {
             const left = x(u)
             const right = side === 'right'
-            const label = kind === 'hail' && number === 4 && i === 0 ? 'Угроза для почки' : name
+            const label = organLabel(i)
+            // Leave room for the ruler on the left and zoom control in the upper right.
+            const inset = !right ? 66 : i === 0 && number >= 4 ? 92 : 44
+            const offset = right ? left - 50 : 50 - left
             return (
               <div
                 key={name}
@@ -138,13 +182,15 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
                 style={{
                   top: y(v) + '%',
                   [side === 'right' ? 'left' : 'right']: (right ? left : 100 - left) + '%',
-                  width: 'calc(50cqw - ' + (i === 0 ? 92 : 50) + 'px - ' + Math.abs(left - 50) + '%)',
+                  width: `calc(50cqw - ${inset}px - ${offset}%)`,
                 }}
               >
-                <span className="leader">{label}</span>
+                <span className="leader">
+                  <span>{label}</span>
+                </span>
                 <button
                   className="pin"
-                  aria-label={name}
+                  aria-label={label}
                   aria-pressed={selected === i}
                   onClick={() => select(i)}
                 >
@@ -158,7 +204,7 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
           Рис. 0{number} · {latin}
         </div>
         {selected !== null && organs[selected] && (
-          <output className="organ-name">{organs[selected][0]}</output>
+          <output className="organ-name">{organLabel(selected)}</output>
         )}
         {(storm || damaged) && (
           <div className="warning">{damaged ? 'Есть повреждения' : 'Требуется уход'}</div>
@@ -174,7 +220,7 @@ export function PlantRendererAdapter({ number, title, kind, id, latin, image, da
         {organs.map(([name], i) => (
           <button key={name} aria-pressed={selected === i} onClick={() => select(i)}>
             <b>{i + 1}</b>
-            {name}
+            {organLabel(i)}
           </button>
         ))}
       </div>

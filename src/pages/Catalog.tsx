@@ -28,12 +28,12 @@ export function Catalog({ db, go }: App) {
           <h2>Список растений</h2>
           {db.plants.map((p, i) => (
             <button className="entry" key={p.speciesId} onClick={() => open(p)}>
-              <b>{i + 1}</b>
+              <b>{String(i + 1).padStart(2, '0')}</b>
               <img alt="" src={p.stages.at(-1)?.image ?? asset(p.speciesId, p.stages.length)} />
               <span>
                 {p.name}
                 <small>
-                  {p.latin} · {count(p.stages.length)}
+                  {p.latin} <span className="stage-count">· {count(p.stages.length)}</span>
                 </small>
               </span>
               <Icon name="arrow" />
@@ -50,7 +50,7 @@ export function Catalog({ db, go }: App) {
           <div className="places">
             {db.plants.map((p, i) => (
               <button key={p.speciesId} onClick={() => open(p)}>
-                <b>0{i + 1}</b>
+                <b>{String(i + 1).padStart(2, '0')}</b>
                 {p.region}
               </button>
             ))}
@@ -135,10 +135,15 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
           />
           <Switch
             title="Сложность ухода"
-            options={['Игровой (щадящий)', 'Реалистичный (требовательный)']}
+            options={['Игровой', 'Реалистичный']}
             value={Number(cfg.difficultyMode === 'realistic')}
             change={(i) => set({ ...cfg, difficultyMode: i ? 'realistic' : 'forgiving' })}
           />
+          <small className="hint">
+            {cfg.difficultyMode === 'realistic'
+              ? 'Требовательный уход. Условия влияют на время реакции, штрафы выше.'
+              : 'Щадящий уход. Доступны подсказки, штрафы ниже.'}
+          </small>
           <label>
             Место посадки и условия среды
             <select value={cfg.habitat} onChange={(e) => set({ ...cfg, habitat: +e.target.value })}>

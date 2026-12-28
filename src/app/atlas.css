@@ -193,7 +193,7 @@ nav button {
 }
 nav button:enabled:hover {
   background: none;
-  color: var(--copper);
+  color: #885023;
 }
 nav span {
   display: grid;
@@ -270,6 +270,34 @@ nav small {
   left: 50%;
   transform: translate(-50%, -62%);
   pointer-events: none;
+}
+.seed-detail {
+  position: absolute;
+  width: 33%;
+  aspect-ratio: 1;
+  top: 29%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--copper);
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 5px #a8683266;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.seed-detail img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 930%;
+}
+.annotations:has(.seed-detail)::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  height: 20%;
+  border-left: 1px solid var(--copper);
 }
 .plate {
   mix-blend-mode: multiply;
@@ -397,6 +425,11 @@ dialog::backdrop {
   width: 100%;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--line-color);
+}
+.left .leader > span {
+  display: block;
+  max-width: 130px;
+  line-height: 1.3;
 }
 .right .leader {
   text-align: right;
@@ -742,11 +775,6 @@ select {
 time {
   font-size: 20px;
 }
-.alert a {
-  display: none;
-  margin-left: auto;
-  font-weight: 600;
-}
 .alert time {
   margin-left: auto;
 }
@@ -810,12 +838,6 @@ fieldset button.primary {
   }
 }
 @media (max-width: 1023px) {
-  .alert a {
-    display: inline;
-  }
-  .alert time {
-    margin-left: 0;
-  }
   .specimen {
     position: relative;
     top: auto;
@@ -979,9 +1001,6 @@ fieldset button.primary {
   .alert strong,
   time {
     font-size: 16px;
-  }
-  .alert a {
-    font-size: 13px;
   }
   fieldset {
     padding: 0 14px 14px;

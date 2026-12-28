@@ -27,6 +27,7 @@ const report = {
   overflow: [],
   screens: {},
   collars: {},
+  timelineContrast: {},
   bytes: { js: 0, css: 0, fonts: 0, images: 0, licenses: 0, html: 0 },
   topoJSONSourceBytesIncludedInJS: (await stat('node_modules/world-atlas/countries-110m.json')).size,
 }
@@ -91,15 +92,58 @@ async function run(width) {
   await check('auth')
   await page.getByRole('button', { name: /Анна Иванова/ }).click()
   await check('catalog', desktop ? '02-catalog-map' : mobile ? '07-catalog-mobile' : null)
+  const numbers = ['01', '02', '03', '04']
+  for (const selector of ['.entry b', '.places b']) {
+    assert.deepEqual(await page.locator(selector).allTextContents(), numbers)
+    assert(
+      await page
+        .locator(selector)
+        .evaluateAll((els) =>
+          els.every((el) => el.clientHeight <= parseFloat(getComputedStyle(el).fontSize) * 1.5),
+        ),
+    )
+  }
+  for (const [i, name] of ['spruce-stage6', 'baobab-plate', 'sequoia-plate', 'coffee-plate'].entries()) {
+    assert(
+      await page
+        .locator('.entry img')
+        .nth(i)
+        .evaluate(
+          (img, key) => img.src.includes(key) && img.naturalWidth === 864 && img.naturalHeight === 1152,
+          name,
+        ),
+    )
+  }
   await page.locator('.map button').first().click()
 
   await click('Реальное время')
-  await click('Реалистичный (требовательный)')
+  await click('Реалистичный')
   await label('Место посадки и условия среды').selectOption('1')
   await label('Субстрат / корневая среда').selectOption('2')
   await check('plant', desktop && '03-plant-card')
   await click('Начать наблюдение')
-  await check('seed')
+  await check('seed', desktop && '09-stage1-seed')
+  await collar(1)
+  if (!mobile) {
+    const contrast = await page.evaluate(() => {
+      const rgb = (value) => value.match(/\d+/g).slice(0, 3).map(Number)
+      const luminance = (color) =>
+        color
+          .map((v) => v / 255)
+          .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const paper = rgb(getComputedStyle(document.documentElement).backgroundColor)
+      return Math.min(
+        ...[...document.querySelectorAll('nav button:not([aria-current]) small')].map((label) => {
+          const opacity = Number(getComputedStyle(label.parentElement).opacity)
+          const ink = rgb(getComputedStyle(label).color).map((v, i) => opacity * v + (1 - opacity) * paper[i])
+          return (luminance(paper) + 0.05) / (luminance(ink) + 0.05)
+        }),
+      )
+    })
+    report.timelineContrast[width] = contrast
+    assert(contrast >= 4.5)
+  }
   const first = (await db()).books[0]
   assert.deepEqual(
     [first.timeMode, first.difficultyMode, first.habitat, first.soil],
@@ -119,7 +163,24 @@ async function run(width) {
   }
   if (width === 768)
     assert.equal(await page.locator('.crown').evaluate((e) => getComputedStyle(e).transform), 'none')
-  async function collar() {
+  async function collar(stage) {
+    const plate = page.locator('.plate .roots')
+    assert(
+      await plate.evaluate(
+        (img, n) =>
+          img.src.includes('spruce-stage' + n) && img.naturalWidth === 864 && img.naturalHeight === 1152,
+        stage,
+      ),
+    )
+    if (desktop)
+      assert(
+        await page.locator('.scene').evaluate((el) => {
+          const ruler = el.querySelector('.ruler').getBoundingClientRect()
+          return [...el.querySelectorAll('.leader')].every(
+            (label) => label.getBoundingClientRect().left > ruler.right,
+          )
+        }),
+      )
     const coords = await page.locator('.plate').evaluate((el) =>
       [...el.children].map((img) => {
         const [x, y] = getComputedStyle(img).transformOrigin.split(' ').map(parseFloat)
@@ -129,9 +190,15 @@ async function run(width) {
         ]
       }),
     )
-    report.collars[width].push(coords)
+    report.collars[width][stage - 1] = coords
   }
-  await collar()
+  await collar(4)
+  assert.equal(await page.locator('.alert a').count(), 0)
+  if (mobile) {
+    await page.locator('.pin').first().click()
+    assert.equal(await page.locator('.organ-name').textContent(), 'Угроза для почки')
+    assert.match(await page.locator('.legend button').first().innerText(), /Угроза для почки/)
+  }
   await page.getByText('Плотно обернуть ветви плёнкой').click()
   await click('Проверить ответ')
   assert.equal((await db()).books[0].health, 85)
@@ -148,23 +215,26 @@ async function run(width) {
   assert(recovered.done.includes('sapling'))
   await click('Следующий этап')
   await check('sequence')
-  await collar()
+  await collar(5)
   for (const i of [2, 3, 1, 0]) await page.locator('.step').nth(i).click()
   await click('Проверить ответ')
   await click('Следующий этап')
   await check('crossword')
-  await collar()
+  await collar(6)
   await click('Развернуть')
   for (const [i, t] of ['ель', 'венок', 'хвоя'].entries())
     await page.locator('.cross ~ .pair input').nth(i).fill(t)
   await click('Проверить ответ')
   await jury('3')
   await check('grouping')
+  await collar(3)
   for (const [i, j] of [0, 1, 0, 1].entries())
     await page.locator('.group').nth(i).getByRole('button').nth(j).click()
   await click('Проверить ответ')
   await jury('2')
   await check('matching', desktop && '05-minigame-matching')
+  await collar(2)
+  await page.getByText('Здоровье уже 100%').waitFor()
   for (const [i, j] of [2, 0, 1].entries()) await page.locator('.pair select').nth(i).selectOption(String(j))
   await click('Проверить ответ')
   assert.equal((await db()).books[0].done.length, 5)
@@ -224,11 +294,13 @@ async function run(width) {
 }
 try {
   for (const w of [1440, 768, 390]) await run(w)
-  for (const list of Object.values(report.collars))
+  for (const list of Object.values(report.collars)) {
+    assert.equal(list.flat().length, 12)
     for (const axis of [0, 1]) {
       const offsets = list.flat().map((c) => c[axis])
       assert(Math.max(...offsets) - Math.min(...offsets) <= 1 && offsets.every((x) => Math.abs(x) <= 1))
     }
+  }
   for (const key of ['errors', 'external', 'overflow']) assert.deepEqual(report[key], [])
   report.maxCollarSpreadPx = Math.max(
     ...Object.values(report.collars).flatMap((list) =>

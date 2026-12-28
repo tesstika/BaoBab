@@ -159,7 +159,6 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                       : String(Math.floor(remaining / 60)).padStart(2, '0')}
                     :{String(remaining % 60).padStart(2, '0')}
                   </time>
-                  <a href="#task">К заданию</a>
                 </div>
               )}
               <div className="gameTitle">
@@ -215,6 +214,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               <Icon name="bottle" />
               Применить удобрение
             </button>
+            {b.fertilizer > 0 && b.health === 100 && <small className="hint">Здоровье уже 100%</small>}
             <Tags p={p} b={b} />
           </section>
           <article className="folio">
