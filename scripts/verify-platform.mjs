@@ -3,7 +3,7 @@ import { preview } from 'vite'
 import { readFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-const dir = 'verification/m4/'
+const dir = 'verification/m5/'
 await mkdir(dir, { recursive: true })
 execFileSync(process.execPath, [
   'node_modules/vitest/vitest.mjs',
@@ -26,6 +26,12 @@ const report = {
   external: [],
   overflow: [],
   screens: {},
+  persisted: {},
+  dragRadians: {},
+  stages: {},
+  scroll: {},
+  maxButtonRadiusPx: 0,
+  pillButtons: 0,
   collars: {},
   motion: {},
   frames: [],
@@ -46,7 +52,9 @@ for (const f of await readdir('dist', { recursive: true })) {
   report.bytes[kind] += s.size
 }
 report.totalBytes = Object.values(report.bytes).reduce((a, b) => a + b)
-async function run(width) {
+async function run(width, theme) {
+  const dark = theme === 'dark',
+    key = theme + '-' + width
   const page = await browser.newPage({
     viewport: { width, height: width === 390 ? 844 : 960 },
     hasTouch: width < 1000,
@@ -89,7 +97,7 @@ async function run(width) {
         p95Ms: times[Math.floor(times.length * 0.95)] ?? null,
       }
     }, base)
-    report.motion[name + (desktop ? '' : 'Reduced')] = result
+    report.motion[theme + '-' + name + (desktop ? '' : 'Reduced')] = result
     console.log(name, result)
     assert(result.dpr <= 2 && result.dpr > 0)
     if (desktop) assert(result.samples >= 10)
@@ -110,12 +118,12 @@ async function run(width) {
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const label = (name) => page.getByLabel(name)
   const jury = async (name) => {
-    await click('Режим жюри')
+    await page.locator('header .jury').click()
     await click(name)
   }
   const db = () => page.evaluate(() => JSON.parse(localStorage.getItem('baobab:platform:v1')))
   const check = async (name, shot) => {
-    console.log(width, name)
+    console.log(key, name)
     await page.mouse.move(0, 0)
     await page.evaluate(async () => {
       window.scrollTo(0, 0)
@@ -124,64 +132,154 @@ async function run(width) {
     })
     await page.waitForTimeout(shot ? 1400 : 350)
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-    if (overflow > 0) report.overflow.push({ width, name, overflow })
-    report.screens[width].push(name)
+    if (overflow > 0) report.overflow.push({ width, theme, name, overflow })
+    assert.equal(await themeName(), theme)
+    const other = dark ? 'Светлая' : 'Тёмная',
+      original = dark ? 'Тёмная' : 'Светлая'
+    const toggle = async (name) =>
+      page
+        .locator('header .theme')
+        .getByRole('button', { name })
+        .evaluate((el) => el.click())
+    const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+    const before = await background()
+    await toggle(other)
+    assert.notEqual(await background(), before)
+    await toggle(original)
+    assert.equal(await background(), before)
+    if (shot) await page.waitForTimeout(340)
+    const radii = await page.locator('button').evaluateAll((nodes) =>
+      nodes.flatMap((el) => {
+        const s = getComputedStyle(el)
+        return [
+          s.borderTopLeftRadius,
+          s.borderTopRightRadius,
+          s.borderBottomLeftRadius,
+          s.borderBottomRightRadius,
+        ].map(parseFloat)
+      }),
+    )
+    report.maxButtonRadiusPx = Math.max(report.maxButtonRadiusPx, ...radii)
+    report.pillButtons += radii.filter((r) => r >= 90).length
+    assert(report.maxButtonRadiusPx <= 3)
+    report.screens[key].push(name)
     if (shot)
       await page.screenshot({
-        path: dir + 'm4-' + shot + '-' + width + '.png',
+        path: dir + 'm5-' + shot + '-' + width + '.png',
         fullPage: mobile && name === 'hail',
       })
   }
-  report.screens[width] = []
-  report.collars[width] = []
+  report.screens[key] = []
+  report.collars[key] = []
   const desktop = width === 1440,
     mobile = width === 390
   await page.goto(url)
-  await check('landing', desktop ? '01-landing-hero' : mobile ? '09-landing-mobile' : null)
+  const themeName = () => page.evaluate(() => document.documentElement.dataset.theme)
+  assert.equal(await themeName(), 'dark')
+  assert.equal(await page.title(), 'BaoBab — Вырасти растение')
+  const themeChanges = []
+  for (const next of dark ? ['light', 'dark'] : ['light', 'dark', 'light']) {
+    await page
+      .locator('header .theme')
+      .getByRole('button', { name: next === 'dark' ? 'Тёмная' : 'Светлая' })
+      .click()
+    assert.equal(await themeName(), next)
+    await page.reload()
+    themeChanges.push(await themeName())
+    assert.equal(themeChanges.at(-1), next)
+  }
+  report.persisted[key] = themeChanges
+  await check(
+    'landing',
+    desktop ? (dark ? '01-landing-dark' : '06-landing-light') : mobile && dark && '10-landing-mobile',
+  )
   await measure('hero', '.pollen')
+  const orbit = page.locator('.orbit')
   if (desktop) {
-    await page.mouse.move(1100, 340)
-    await page.waitForTimeout(360)
-    const translations = await page.evaluate(() =>
-      ['.pollen', '.opening .orbit', '.opening .eye'].map(
-        (s) => new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).m41,
-      ),
+    const box = await orbit.boundingBox()
+    const angles = () => page.locator('.pollen').evaluate((el) => el.dataset.rotation.split(',').map(Number))
+    const x = box.x + box.width * 0.36,
+      y = box.y + box.height * 0.48
+    await page.mouse.move(x, y)
+    const before = await angles()
+    await page.mouse.down()
+    await page.mouse.move(x + 175, y + 103, { steps: 10 })
+    await page.waitForTimeout(35)
+    const during = await angles()
+    await page.mouse.up()
+    await page.waitForTimeout(220)
+    const after = await angles()
+    assert(during.every((n, i) => Math.abs(n - before[i]) > 0.45))
+    assert(Math.abs(after[0] - during[0]) > 0.01)
+    assert.equal(await orbit.getAttribute('data-stage'), '6')
+    report.dragRadians[theme] = { before, during, after }
+  }
+  const sources = []
+  for (let n = 1; n <= 6; n++) {
+    if (n === 1) {
+      if (mobile) await orbit.tap()
+      else await orbit.click()
+    } else
+      await page
+        .locator('.stage-rail button')
+        .nth(n - 1)
+        .click()
+    const file = await orbit.locator('img').evaluate(async (el) => {
+      await el.decode()
+      return el.src.split('/').pop()
+    })
+    assert(file.includes('spruce-stage' + n))
+    sources.push(file)
+  }
+  report.stages[key] = sources
+  const samples = []
+  const startFrames = await page.evaluate(() => window.appFrames)
+  for (const fraction of [0.97, 0.86, 0.61, 0.86, 0.97]) {
+    await page
+      .locator('.section-title')
+      .evaluate((el, n) => window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * n), fraction)
+    await page.waitForTimeout(105)
+    samples.push(
+      await page.locator('.section-title > div').evaluate((el) => {
+        const s = getComputedStyle(el)
+        return [Number(s.opacity), new DOMMatrix(s.transform === 'none' ? undefined : s.transform).m42]
+      }),
     )
-    assert(translations[0] > 0 && translations[1] > translations[0] && translations[2] > translations[1])
-    report.heroDepthPx = translations
   }
-  if (desktop) {
-    for (const [pos, n] of [
-      [0.05, 1],
-      [0.5, 2],
-      [0.86, 3],
-      [1.5, 4],
-      [2.5, 5],
-      [3.5, 6],
-      [2.5, 5],
-      [1.5, 4],
-      [0.05, 1],
-    ]) {
-      await page.evaluate((pos) => {
-        const el = document.querySelector('.journey')
-        window.scrollTo(0, el.offsetTop + (el.offsetHeight * pos) / 4 - innerHeight * 0.5)
-      }, pos)
-      await page.locator('.pinned [data-stage="' + n + '"]').waitFor()
-      if (n === 5) {
-        await page.waitForTimeout(1200)
-        await page.screenshot({ path: dir + 'm4-02-landing-scroll-stage-1440.png' })
-      }
+  const frames = (await page.evaluate(() => window.appFrames)) - startFrames
+  report.scroll[key] = { samples, frames }
+  if (width === 768) {
+    assert.equal(frames, 0)
+    assert(samples.every(([opacity, y]) => opacity === 1 && y === 0))
+  } else {
+    for (const i of [0, 1, 3, 4]) {
+      const j = i < 2 ? i + 1 : i - 1
+      assert(samples[i][0] < samples[j][0] && samples[i][1] > samples[j][1], JSON.stringify(samples))
     }
-    await page.locator('.biomes').evaluate((el) => el.scrollIntoView())
-    await page.waitForTimeout(1350)
-    await page.screenshot({ path: dir + 'm4-03-landing-biomes-light-1440.png' })
-    await page.evaluate(() => window.scrollTo(0, 0))
+    assert(Math.abs(samples[0][0] - samples[4][0]) < 0.02)
   }
-  await click('Войти или зарегистрироваться')
+  if (desktop && dark) {
+    await page.locator('.cycle').evaluate((el) => el.scrollIntoView())
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: dir + 'm5-02-landing-cycle-dark-1440.png' })
+    await page.locator('.chapter-index button').nth(2).click()
+    await page.locator('.chapter-index button[aria-current]').filter({ hasText: 'Рост' }).waitFor()
+    await page.waitForTimeout(600)
+    await page.locator('.trial button').nth(1).click()
+    await page.getByText('Верно. Сетка смягчит удар градин.').waitFor()
+    await page.setViewportSize({ width, height: 1550 })
+    await page.locator('.capabilities').evaluate((el) => el.scrollIntoView())
+    await page.waitForTimeout(450)
+    await page.screenshot({ path: dir + 'm5-03-landing-tiles-dark-1440.png' })
+    await page.setViewportSize({ width, height: 960 })
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
+
+  await click('Начать работу')
   await check('auth')
   await page.getByRole('button', { name: /Анна Иванова/ }).click()
   if (desktop) await page.locator('.entry').last().focus()
-  await check('catalog', desktop && '04-catalog-map')
+  await check('catalog', desktop && (dark ? '04-catalog-dark' : '07-catalog-light'))
   const numbers = ['01', '02', '03', '04']
   for (const selector of ['.entry b', '.places b']) {
     assert.deepEqual(await page.locator(selector).allTextContents(), numbers)
@@ -210,7 +308,7 @@ async function run(width) {
   await click('Реалистичный')
   await label('Место посадки и условия среды').selectOption('1')
   await label('Субстрат / корневая среда').selectOption('2')
-  await check('plant', desktop && '05-plant-card')
+  await check('plant', false)
   await click('Начать наблюдение')
   await check('seed', false)
   await collar(1)
@@ -223,16 +321,17 @@ async function run(width) {
           .map((v) => v / 255)
           .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
           .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
-      const paper = [25, 48, 40]
+      const paper = rgb(getComputedStyle(document.documentElement).backgroundColor)
       return Math.min(
         ...[...document.querySelectorAll('nav button:not([aria-current]) small')].map((label) => {
           const opacity = Number(getComputedStyle(label.parentElement).opacity)
           const ink = rgb(getComputedStyle(label).color).map((v, i) => opacity * v + (1 - opacity) * paper[i])
-          return (luminance(ink) + 0.05) / (luminance(paper) + 0.05)
+          const ratio = (luminance(ink) + 0.05) / (luminance(paper) + 0.05)
+          return Math.max(ratio, 1 / ratio)
         }),
       )
     })
-    report.timelineContrast[width] = contrast
+    report.timelineContrast[key] = contrast
     assert(contrast >= 4.5)
   }
   const first = (await db()).books[0]
@@ -244,11 +343,11 @@ async function run(width) {
   await check('my-plants')
   await page.getByRole('button', { name: 'Продолжить наблюдение' }).first().click()
   await jury('4')
-  await check('daylight', desktop && '06-watch-daylight')
+  await check('daylight', desktop && !dark && '08-watch-light')
   await jury('Град')
-  await check('hail', desktop ? '07-watch-hail' : mobile ? '10-watch-mobile' : null)
+  await check('hail', dark && (desktop ? '05-watch-hail-dark' : mobile && '11-watch-mobile'))
   await measure('hail', '.scene canvas')
-  if (desktop) {
+  if (desktop && dark) {
     const rect = await page.locator('.scene').boundingBox()
     const start = Date.now()
     for (const [i, suffix] of ['a', 'b', 'c'].entries()) {
@@ -259,8 +358,7 @@ async function run(width) {
         return { crown: crown.transform, roots: roots.transform, mask: crown.clipPath }
       })
       report.frames.push({ ...sample, atMs: Date.now() - start })
-      const frame = await page.screenshot({ path: dir + 'm4-hail-frame-' + suffix + '.png', clip: rect })
-      await writeFile(dir + 'v4-hail-frame-' + suffix + '.png', frame)
+      await page.screenshot({ path: dir + 'm5-hail-frame-' + suffix + '.png', clip: rect })
     }
     assert(report.frames.every((f) => f.roots === 'none' && f.mask.startsWith('polygon')))
     assert.equal(new Set(report.frames.map((f) => f.crown)).size, 3)
@@ -300,7 +398,7 @@ async function run(width) {
         return [box.left + x - frame.left - frame.width * 0.5, box.top + y - frame.top - frame.height * 0.62]
       }),
     )
-    report.collars[width][stage - 1] = coords
+    report.collars[key][stage - 1] = coords
   }
   await collar(4)
   assert.equal(await page.locator('.alert a').count(), 0)
@@ -375,7 +473,7 @@ async function run(width) {
   await label('Текущий этап').selectOption('sapling')
   await page.locator('.check input').nth(1).uncheck()
   await click('Сохранить изменения')
-  await check('teacher', desktop && '08-teacher-cabinet')
+  await check('teacher', desktop && !dark && '09-teacher-light')
   if (desktop) {
     report.amber = await page.locator('.gauge i').evaluate((el) => getComputedStyle(el).backgroundColor)
     assert.equal(report.amber, 'rgb(217, 164, 65)')
@@ -401,8 +499,9 @@ async function run(width) {
   assert(!clean.session)
   assert.equal(clean.books.length, 3)
   assert.equal(clean.plants[0].materials.length, 6)
+  assert.equal(await themeName(), theme)
   if (desktop) {
-    await click('Войти или зарегистрироваться')
+    await click('Начать работу')
     await click('Регистрация студента')
     await label('Имя и фамилия').fill('Новый студент')
     await label('Электронная почта').fill('user@example.test')
@@ -410,7 +509,7 @@ async function run(width) {
     await click('Зарегистрироваться')
     await page.waitForURL(url + 'catalog')
     await click('Выйти')
-    await click('Войти или зарегистрироваться')
+    await click('Начать работу')
     await label('Электронная почта').fill('user@example.test')
     await label('Пароль').fill('plant-demo')
     await click('Войти')
@@ -444,7 +543,7 @@ async function run(width) {
   await page.close()
 }
 try {
-  for (const w of [1440, 768, 390]) await run(w)
+  for (const theme of ['dark', 'light']) for (const w of [1440, 768, 390]) await run(w, theme)
   for (const list of Object.values(report.collars)) {
     assert.equal(list.flat().length, 6)
     for (const axis of [0, 1]) {
@@ -461,13 +560,15 @@ try {
       }),
     ),
   )
+  assert(report.maxCollarSpreadPx <= 0.021)
   report.counts = {
+    liveThemeSwitches: Object.values(report.screens).flat().length * 2,
     external: report.external.length,
     errors: report.errors.length,
     horizontalOverflow: report.overflow.length,
   }
   await writeFile(dir + 'report.json', JSON.stringify(report, null, 2) + '\n')
-  console.log(report)
+  console.log(report.counts, report.maxCollarSpreadPx)
 } finally {
   await browser.close()
   await server.close()

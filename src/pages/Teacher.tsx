@@ -102,7 +102,9 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
   return (
     <section className="folio study">
       <div className="process">
-        <img src={asset(b.speciesId, n)} alt="" />
+        <div className="mount">
+          <img src={asset(b.speciesId, n)} alt="" />
+        </div>
         <div>
           <h2>{p.name}</h2>
           <Tags b={b} p={p} />

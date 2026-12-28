@@ -10,15 +10,18 @@ import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
 import { Teacher } from '../pages/Teacher'
+import { Brand, ThemeSwitch, useTheme } from '../components/Brand'
 import './atlas.css'
 import './platform.css'
 import './diorama.css'
 import './exhibition.css'
+import './landing.css'
 const repo: PlatformRepository = new LocalRepository(localStorage)
 function Platform() {
   const [db, set] = useState(() => repo.load()),
     [url, route] = useState(location.pathname)
   const off = useReduced()
+  const theme = useTheme()
   const pending = useRef('')
   const drawer = useRef<HTMLDialogElement>(null)
   const user = db.users.find((u) => u.id === db.session)
@@ -83,7 +86,7 @@ function Platform() {
     }
   }, [path, off, user?.id])
   function go(to: string) {
-    if (!user && to.startsWith('/plant/')) pending.current = to
+    if (!user && (to.startsWith('/plant/') || to === '/my-plants')) pending.current = to
     else if (to === '/catalog' && pending.current) {
       to = pending.current
       pending.current = ''
@@ -119,10 +122,7 @@ function Platform() {
     <>
       <header>
         <div className="wrap mast">
-          <button className="brand" onClick={() => go('/')}>
-            <Icon name="atlas" />
-            Ботанический атлас
-          </button>
+          <Brand home={() => go('/')} />
           <div className="links">
             {user ? (
               <>
@@ -154,6 +154,7 @@ function Platform() {
               page !== 'auth' && <button onClick={() => go('/auth')}>Войти</button>
             )}
           </div>
+          <ThemeSwitch {...theme} />
           <button className="jury" onClick={() => drawer.current?.showModal()}>
             <Icon name="jury" />
             Режим жюри
@@ -163,7 +164,7 @@ function Platform() {
       </header>
       <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id}>
         {!page ? (
-          <Landing {...app} showJury={() => drawer.current?.showModal()} />
+          <Landing {...app} theme={theme} showJury={() => drawer.current?.showModal()} />
         ) : page === 'auth' ? (
           <Auth {...app} />
         ) : page === 'teacher' ? (
@@ -182,6 +183,7 @@ function Platform() {
         <button className="zoom" aria-label="Закрыть" onClick={() => drawer.current?.close()}>
           <Icon name="close" />
         </button>
+        <div className="eyebrow">BaoBab</div>
         <h2>Режим жюри</h2>
         <div className="stack">
           <button onClick={() => role('anna', '/my-plants')}>Студент: Анна Иванова</button>

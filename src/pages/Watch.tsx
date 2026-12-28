@@ -123,11 +123,12 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                 onClick={() => move(t.stageId)}
               >
                 <span>
-                  <svg viewBox="0 0 42 42" aria-hidden="true">
-                    <circle
-                      cx="21"
-                      cy="21"
-                      r="19"
+                  <svg viewBox="0 0 42 42" preserveAspectRatio="none" aria-hidden="true">
+                    <rect
+                      x="2"
+                      y="2"
+                      width="38"
+                      height="38"
                       pathLength="1"
                       strokeDasharray={i <= index ? '1 1' : '0 1'}
                     />

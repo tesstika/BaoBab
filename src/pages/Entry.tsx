@@ -57,7 +57,7 @@ export function Auth({ db, save }: App) {
           else set('Проверьте почту и пароль.')
         }}
       >
-        <h2>{register ? 'Новый студент' : 'Вход в атлас'}</h2>
+        <h2>{register ? 'Регистрация в BaoBab' : 'Вход в BaoBab'}</h2>
         {register && (
           <>
             <label>

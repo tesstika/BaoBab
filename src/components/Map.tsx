@@ -52,9 +52,9 @@ export function WorldMap({
   return (
     <div className="map" aria-label="Интерактивная карта мира">
       <svg ref={ref} viewBox="0 0 1000 525" aria-hidden="true">
-        <path d={path(sphere)!} fill="#12201B" stroke="#65826d" />
-        <path d={land} stroke="#5B7A6B" strokeWidth=".65" fill="#283D34" />
-        <path d={grid} stroke="#69967c" opacity=".4" strokeWidth=".65" fill="none" />
+        <path d={path(sphere)!} fill="var(--ocean)" stroke="var(--strong)" />
+        <path d={land} stroke="var(--coast)" strokeWidth=".65" fill="var(--land)" />
+        <path d={grid} stroke="var(--coast)" opacity=".4" strokeWidth=".65" fill="none" />
         <circle
           key={'ring' + active}
           className="locator"
@@ -62,11 +62,11 @@ export function WorldMap({
           cy={projection([p.lon, p.lat])![1]}
           r="38"
           fill="none"
-          stroke="#e6c576"
+          stroke="var(--copper)"
           strokeDasharray="2 5"
         />
         {arc && (
-          <path key={active} className="range" d={arc} fill="none" stroke="#f8c56d" strokeWidth="2.5" />
+          <path key={active} className="range" d={arc} fill="none" stroke="var(--copper)" strokeWidth="2.5" />
         )}
       </svg>
       {pins.map(({ p, i, x, y, label, grown }) => {

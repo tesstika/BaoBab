@@ -8,14 +8,6 @@
 @import '@fontsource/jetbrains-mono/cyrillic-400.css';
 
 :root {
-  --paper: #f6f2e9;
-  --folio: #efeae0;
-  --ink: #17241d;
-  --sage: #2d5944;
-  --copper: #a86832;
-  --red: #c74c2e;
-  --line: #d7d2c4;
-  --muted: #59665c;
   --mono: 'JetBrains Mono', monospace;
   --display: 'Cormorant Garamond', serif;
   font:
@@ -58,12 +50,12 @@ button:focus-visible,
 select:focus-visible,
 a:focus-visible,
 input:focus-visible {
-  outline: 3px solid #1e6cab;
+  outline: 3px solid var(--copper);
   outline-offset: 3px;
 }
 button:enabled:hover,
 select:hover {
-  background-color: #2d594411;
+  background-color: var(--wash);
 }
 svg {
   flex: none;
@@ -115,7 +107,7 @@ nav,
 .presenter button {
   font-size: 14px;
   padding: 9px 14px;
-  border-radius: 30px;
+  border-radius: 2px;
   color: var(--sage);
 }
 .modes button {
@@ -127,8 +119,8 @@ nav,
 }
 .jury,
 .presenter button {
-  border: 1px solid #bcbfb1;
-  border-radius: 7px;
+  border: 1px solid var(--strong);
+  border-radius: 2px;
 }
 .jury svg:last-child {
   width: 14px;
@@ -200,13 +192,13 @@ nav span {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 2px;
   border: 1px solid #aeb8ac;
   font-size: 15px;
 }
 nav button:nth-child(-n + 3) span {
   color: var(--sage);
-  background: #e2e8dd;
+  background: var(--wash);
   border-color: transparent;
 }
 nav button:not(:last-child):after {
@@ -258,7 +250,7 @@ nav small {
   isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 2px;
   container-type: size;
 }
 .plate,
@@ -354,7 +346,7 @@ canvas {
 .warning {
   background: var(--paper);
   padding: 5px 12px;
-  border-radius: 30px;
+  border-radius: 2px;
   color: #982f15;
 }
 .zoom {
@@ -364,7 +356,7 @@ canvas {
   width: 44px;
   height: 44px;
   background: var(--paper);
-  border-radius: 50%;
+  border-radius: 2px;
   color: var(--sage);
 }
 .zoom:enabled:hover {
@@ -374,7 +366,7 @@ dialog {
   background: var(--paper);
   border: none;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 2px;
   max-height: 94dvh;
 }
 dialog img {
@@ -440,7 +432,7 @@ dialog::backdrop {
   bottom: -5px;
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--line-color);
   border: 1px solid var(--paper);
   box-shadow: 0 0 0 2px #a8683250;
@@ -477,7 +469,7 @@ dialog::backdrop {
     background: var(--sage);
     color: white;
     font-size: 12px;
-    border-radius: 16px;
+    border-radius: 2px;
     padding: 3px 9px;
   }
   .damage .organ-name,
@@ -492,7 +484,7 @@ dialog::backdrop {
     background: var(--paper);
     width: 30px;
     height: 30px;
-    border-radius: 50%;
+    border-radius: 2px;
     font: 14px var(--mono);
     color: var(--sage);
     border: 1px solid var(--sage);
@@ -520,7 +512,7 @@ dialog::backdrop {
   .organ:after {
     content: '';
     position: absolute;
-    border-radius: 50%;
+    border-radius: 2px;
     width: 5px;
     height: 5px;
     top: -3px;
@@ -568,12 +560,12 @@ dialog::backdrop {
     font-size: 13px;
     color: var(--sage);
     border: 1px solid #b6beaf;
-    border-radius: 22px;
+    border-radius: 2px;
     min-height: 40px;
     padding: 5px 10px 5px 7px;
   }
   .legend b {
-    border-radius: 50%;
+    border-radius: 2px;
     background: #e1e7db;
     font: 13px/23px var(--mono);
     width: 23px;
@@ -625,8 +617,8 @@ dialog::backdrop {
 .game,
 .result {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fcfaf4;
+  border-radius: 2px;
+  background: var(--surface);
 }
 .tabs {
   padding: 0 28px;
@@ -651,7 +643,7 @@ dialog::backdrop {
   padding: 24px 28px;
 }
 .eyebrow {
-  color: #935727;
+  color: var(--copper);
   text-transform: uppercase;
   font-size: 13px;
   letter-spacing: 0.1em;
@@ -668,15 +660,15 @@ p {
 }
 aside,
 .result {
-  background: #e9eee4;
-  color: #244635;
+  background: var(--wash);
+  color: var(--ink);
 }
 aside {
   display: flex;
   align-items: flex-start;
   padding: 14px 16px;
   gap: 12px;
-  border-radius: 6px;
+  border-radius: 2px;
   margin-top: 18px;
 }
 aside svg {
@@ -717,13 +709,13 @@ select,
   padding: 0 10px;
   width: 100%;
   min-height: 46px;
-  border-radius: 6px;
+  border-radius: 2px;
   margin-top: 6px;
   font-size: 15px;
 }
 select {
-  background: #fcfaf4;
-  border: 1px solid #bcbfb1;
+  background: var(--surface);
+  border: 1px solid var(--strong);
   color: var(--ink);
 }
 .primary {
@@ -732,7 +724,7 @@ select {
   font-weight: 600;
 }
 .primary:enabled:hover {
-  background: #1b422f;
+  background: var(--action);
 }
 .primary:disabled {
   border: 1px solid #b7bcb3;
@@ -751,7 +743,7 @@ select {
   color: white;
   padding: 16px 20px;
   gap: 16px;
-  border-radius: 9px 9px 0 0;
+  border-radius: 2px;
   flex-wrap: wrap;
 }
 .alert strong,
@@ -781,7 +773,7 @@ fieldset label {
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 2px;
 }
 input {
   width: 18px;
@@ -789,7 +781,7 @@ input {
   flex: none;
 }
 fieldset label:has(:checked) {
-  background: #e9eee4;
+  background: var(--wash);
   border-color: var(--sage);
 }
 fieldset button.primary {

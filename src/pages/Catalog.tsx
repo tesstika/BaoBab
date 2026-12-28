@@ -1,5 +1,5 @@
 import { Health } from '../components/Health'
-import { Instrument } from '../components/Instrument'
+import { Specimen } from '../components/Specimen'
 import { useEffect, useState } from 'react'
 import { WorldMap } from '../components/Map'
 import { Icon } from '../components/Icon'
@@ -39,7 +39,7 @@ export function Catalog({ db, go }: App) {
               onClick={() => open(p)}
             >
               <b>{String(i + 1).padStart(2, '0')}</b>
-              <div className="medallion">
+              <div className="mount">
                 <img alt="" src={p.stages.at(-1)?.image ?? asset(p.speciesId, p.stages.length)} />
               </div>
               <span>
@@ -126,7 +126,7 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
             className="profile"
             style={{ '--tint': cfg.habitat * 15 - cfg.soil * 12 + 'deg' } as React.CSSProperties}
           >
-            <Instrument
+            <Specimen
               latin={p.latin}
               origin={Math.abs(p.lat) + '°' + (p.lat < 0 ? 'S' : 'N')}
               image={
@@ -268,7 +268,9 @@ export function MyPlants({ db, user, go, save }: App) {
             n = b.stages.findIndex((s) => s.stageId === b.stageId) + 1
           return (
             <article className="folio study" key={b.id}>
-              <img alt="" src={lessons(p, b)[n - 1].image ?? asset(b.speciesId, n)} />
+              <div className="mount">
+                <img alt="" src={lessons(p, b)[n - 1].image ?? asset(b.speciesId, n)} />
+              </div>
               <div className="eyebrow">
                 Этап {n} из {b.stages.length} {b.event && ' · ' + threats[b.event.kind]}
               </div>
