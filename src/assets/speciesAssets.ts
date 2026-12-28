@@ -1,4 +1,3 @@
-// Drop calibrated 3:4 plates here at 50% / 62%. The spruce renderer registers each crop separately.
 const files = import.meta.glob<string>('./*.{webp,jpg,png}', { eager: true, import: 'default' })
 export const speciesAssets: Record<string, string[]> = {
   'picea-abies': [
@@ -14,14 +13,17 @@ export const speciesAssets: Record<string, string[]> = {
   coffee: ['coffee-stage1', 'coffee-stage2', 'coffee-stage3', 'coffee-stage4'],
   hero: ['landing-hero'],
 }
+// The two existing adult studies double as their species' final stages.
+const mature: Record<string, string> = {
+  'baobab-stage4': files['./baobab-plate.webp'],
+  'coffee-stage4': files['./coffee-plate.webp'],
+}
 const cache = new Map<string, string>()
 export function asset(id: string, n: number) {
   const key = speciesAssets[id]?.[n - 1] ?? id + '-stage' + n
+  if (mature[key]) return mature[key]
   for (const ext of ['webp', 'jpg', 'png'])
     if (files['./' + key + '.' + ext]) return files['./' + key + '.' + ext]
-  // One reference plate per companion species until an individual stage is supplied.
-  const reference = files['./' + id + '-plate.webp']
-  if (reference) return reference
   if (id === 'hero') return asset('picea-abies', 6)
   if (!cache.has(key)) cache.set(key, engraving(id, n))
   return cache.get(key)!

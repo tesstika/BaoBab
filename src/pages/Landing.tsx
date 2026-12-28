@@ -286,7 +286,7 @@ export function Landing({
                     {Math.abs(p.lat)}°{p.lat < 0 ? 'S' : 'N'} · {Math.abs(p.lon)}°{p.lon < 0 ? 'W' : 'E'}
                   </small>
                 </span>
-                <span className="mount">
+                <span className="mount" data-species={p.speciesId}>
                   <img src={p.stages.at(-1)?.image ?? asset(p.speciesId, p.stages.length)} alt="" />
                 </span>
                 <strong>{p.name}</strong>

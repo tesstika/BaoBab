@@ -320,7 +320,7 @@ async function run(width, theme) {
         ),
     )
   }
-  for (const [i, name] of ['spruce-stage6', 'baobab-plate', 'sequoia-plate', 'coffee-plate'].entries()) {
+  for (const [i, name] of ['spruce-stage6', 'baobab-plate', 'sequoia-stage4', 'coffee-plate'].entries()) {
     assert(
       await page
         .locator('.entry img')
@@ -403,7 +403,7 @@ async function run(width, theme) {
   await click('Начать наблюдение')
   await check('seed', false)
   await collar(1)
-  assert.equal(await page.locator('.crown').evaluate((e) => getComputedStyle(e).transform), 'none')
+  assert.equal(await page.locator('.crown').count(), 0)
   if (!mobile) {
     const contrast = await page.evaluate(() => {
       const rgb = (value) => value.match(/\d+/g).slice(0, 3).map(Number)
