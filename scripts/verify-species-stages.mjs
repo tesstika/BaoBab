@@ -18,6 +18,8 @@ const report = {
   httpErrors: [],
   overflow: [],
   calloutOverlaps: [],
+  rootTargets: {},
+  gallerySubtitleSpreadPx: {},
   maxButtonRadiusPx: 0,
   visibleNativeRadios: 0,
   reducedMotionFrames: 0,
@@ -150,6 +152,29 @@ async function check(page, key, screen) {
   report.maxButtonRadiusPx = Math.max(report.maxButtonRadiusPx, m.radius)
   report.visibleNativeRadios += m.radios
   report.reducedMotionFrames = Math.max(report.reducedMotionFrames, m.frames)
+}
+// Native pixels at the exposed root forks, measured in the approved plates.
+const forks = {
+  'baobab-stage2': [315, 823],
+  'baobab-stage4': [536, 887],
+  'sequoia-stage3': [391, 803],
+  'sequoia-stage4': [446, 896],
+  'coffee-stage3': [324, 806],
+  'coffee-stage4': [403, 905],
+}
+function rootTarget(scene) {
+  const image = scene.querySelector('.roots')
+  const rect = image.getBoundingClientRect()
+  const leader = scene.querySelector('.organ:last-child .leader')
+  const dot = getComputedStyle(leader, '::after')
+  const line = leader.getBoundingClientRect()
+  const x = line.left + parseFloat(dot.left) + parseFloat(dot.width) / 2
+  const y = line.bottom - parseFloat(dot.bottom) - parseFloat(dot.height) / 2
+  const u = Math.floor(((x - rect.left) * image.naturalWidth) / rect.width)
+  const v = Math.floor(((y - rect.top) * image.naturalHeight) / rect.height)
+  const ctx = document.createElement('canvas').getContext('2d')
+  ctx.drawImage(image, u, v, 1, 1, 0, 0, 1, 1)
+  return { pixel: [u, v], rgb: Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3) }
 }
 // Use the static image's CSS registration point. Intersect the actual text
 // rectangles with ink in the decoded plate, not its surrounding paper.
@@ -298,6 +323,14 @@ async function run(width, theme) {
   const mature = ids.map((id) => sources(id).at(-1))
   const urls = (sel) => page.locator(sel).evaluateAll((els) => els.map((e) => e.src))
   assert.deepEqual(await urls('.gallery img'), mature)
+  if (desktop) {
+    const tops = await page
+      .locator('.gallery button > small')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+    assert.equal(tops.length, 4)
+    report.gallerySubtitleSpreadPx[key] = Math.max(...tops) - Math.min(...tops)
+    assert(report.gallerySubtitleSpreadPx[key] < 0.05)
+  }
   if (desktop && theme === 'light') {
     await page.locator('.biomes').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await capture(page, 'landing-species-grid')
@@ -335,7 +368,7 @@ async function run(width, theme) {
     }
     if (anchors.length) {
       const spread = Math.max(...anchors) - Math.min(...anchors)
-      assert(spread <= 0.5, 'Card ' + key + ' ' + id + ' spread ' + spread)
+      assert(spread < 0.05, 'Card ' + key + ' ' + id + ' spread ' + spread)
       report.cardCollarSpreadPx[id] = Math.max(report.cardCollarSpreadPx[id] ?? 0, spread)
     }
     report.previews[id] = tabs
@@ -357,6 +390,17 @@ async function run(width, theme) {
       const count = await page.locator('.organ').count()
       assert(count >= 2)
       assert.equal(mobile ? m.pins : m.labels, count)
+      if (!mobile && forks[stage]) {
+        const target = await page.locator('.scene').evaluate(rootTarget)
+        assert.deepEqual(target.pixel, forks[stage], key + ' ' + stage)
+        report.rootTargets[stage] = target
+      }
+      if (theme === 'dark' && n < files.length) {
+        const border = await page
+          .locator('nav [aria-current] + button span')
+          .evaluate((e) => getComputedStyle(e).borderTopWidth)
+        assert.equal(border, '1px')
+      }
       if (n === 1) {
         assert.equal(m.mask, null)
         assert.equal(await page.locator('.seed-detail img').count(), 1)
@@ -364,6 +408,20 @@ async function run(width, theme) {
       } else assert(m.mask.startsWith('polygon('))
       if (desktop && id !== 'picea-abies' && theme === (n % 2 ? 'dark' : 'light')) await capture(page, stage)
       if (mobile) {
+        const pins = await page
+          .locator('.pin')
+          .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+        assert(pins.every((y, i) => !i || y > pins[i - 1]))
+        assert(
+          await page
+            .locator('.legend')
+            .evaluate((el) => [...el.children].every((row) => row.offsetWidth === el.clientWidth)),
+        )
+        assert(
+          await page
+            .locator('.caption')
+            .evaluate((el) => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight))),
+        )
         if (theme === 'light' && stage === 'baobab-stage3') {
           const legend = await page.locator('.legend').boundingBox()
           assert(legend.y + legend.height <= 844)
@@ -481,7 +539,7 @@ try {
   assert(report.maxButtonRadiusPx <= 2)
   assert.equal(report.visibleNativeRadios, 0)
   assert.equal(report.reducedMotionFrames, 0)
-  assert(Object.values(report.collarSpreadPx).every((s) => s <= 0.5))
+  assert(Object.values(report.collarSpreadPx).every((s) => s < 0.05))
   for (const [name, states] of Object.entries(report.trunk))
     for (const [state, sample] of Object.entries(states))
       assert.deepEqual(sample.deltaRGB, [0, 0, 0], name + ' ' + state)

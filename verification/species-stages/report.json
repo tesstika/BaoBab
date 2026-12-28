@@ -1,11 +1,83 @@
 {
-  "commit": "6d98231e5eb72be8940d9a84f0ca79a5b4088e4f",
+  "commit": "ea2b0864b16dcb7aeda9557b3d6c7bd6461f3cf4",
   "chromium": "161.0.8219.4",
   "external": [],
   "errors": [],
   "httpErrors": [],
   "overflow": [],
   "calloutOverlaps": [],
+  "rootTargets": {
+    "baobab-stage2": {
+      "pixel": [
+        315,
+        823
+      ],
+      "rgb": [
+        237,
+        208,
+        175
+      ]
+    },
+    "baobab-stage4": {
+      "pixel": [
+        536,
+        887
+      ],
+      "rgb": [
+        192,
+        179,
+        158
+      ]
+    },
+    "sequoia-stage3": {
+      "pixel": [
+        391,
+        803
+      ],
+      "rgb": [
+        243,
+        226,
+        202
+      ]
+    },
+    "sequoia-stage4": {
+      "pixel": [
+        446,
+        896
+      ],
+      "rgb": [
+        208,
+        177,
+        144
+      ]
+    },
+    "coffee-stage3": {
+      "pixel": [
+        324,
+        806
+      ],
+      "rgb": [
+        223,
+        204,
+        181
+      ]
+    },
+    "coffee-stage4": {
+      "pixel": [
+        403,
+        905
+      ],
+      "rgb": [
+        216,
+        200,
+        177
+      ]
+    }
+  },
+  "gallerySubtitleSpreadPx": {
+    "light-1440": 0,
+    "dark-1440": 0
+  },
   "maxButtonRadiusPx": 2,
   "visibleNativeRadios": 0,
   "reducedMotionFrames": 0,
@@ -392,64 +464,64 @@
   "sway": {
     "baobab-stage2": {
       "matrices": [
-        "matrix(0.999997, -0.00264243, 0.0229678, 0.999943, 0, 0)",
-        "matrix(0.999994, -0.00350636, 0.0304885, 0.999899, 0, 0)"
+        "matrix(0.999996, -0.00264941, 0.0230254, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00349065, 0.0303471, 0.9999, 0, 0)"
       ],
       "identicalSoil": true
     },
     "baobab-stage3": {
       "matrices": [
-        "matrix(0.999997, -0.00263544, 0.0229102, 0.999943, 0, 0)",
-        "matrix(0.999994, -0.00348716, 0.0303226, 0.9999, 0, 0)"
+        "matrix(0.999997, -0.00262148, 0.0227949, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00350461, 0.0304711, 0.999899, 0, 0)"
       ],
       "identicalSoil": true
     },
     "baobab-stage4": {
       "matrices": [
-        "matrix(0.999996, -0.00265813, 0.0231109, 0.999942, 0, 0)",
-        "matrix(0.999994, -0.0034924, 0.0303628, 0.9999, 0, 0)"
+        "matrix(0.999996, -0.00267733, 0.0232803, 0.999941, 0, 0)",
+        "matrix(0.999994, -0.00349589, 0.0303995, 0.9999, 0, 0)"
       ],
       "identicalSoil": true
     },
     "sequoia-stage2": {
       "matrices": [
-        "matrix(0.999997, -0.00258832, 0.0225051, 0.999945, 0, 0)",
-        "matrix(0.999994, -0.00349065, 0.0303418, 0.9999, 0, 0)"
+        "matrix(0.999997, -0.00262148, 0.0227949, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00350461, 0.0304641, 0.999899, 0, 0)"
       ],
       "identicalSoil": true
     },
     "sequoia-stage3": {
       "matrices": [
-        "matrix(0.999996, -0.00266162, 0.0231389, 0.999942, 0, 0)",
-        "matrix(0.999994, -0.0034924, 0.030368, 0.9999, 0, 0)"
+        "matrix(0.999997, -0.00262497, 0.0228246, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00348542, 0.0303052, 0.9999, 0, 0)"
       ],
       "identicalSoil": true
     },
     "sequoia-stage4": {
       "matrices": [
-        "matrix(0.999997, -0.00261275, 0.0227094, 0.999944, 0, 0)",
-        "matrix(0.999994, -0.00350287, 0.0304554, 0.999899, 0, 0)"
+        "matrix(0.999997, -0.00262846, 0.0228525, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00349589, 0.0303942, 0.9999, 0, 0)"
       ],
       "identicalSoil": true
     },
     "coffee-stage2": {
       "matrices": [
-        "matrix(0.999997, -0.00259181, 0.0225348, 0.999945, 0, 0)",
-        "matrix(0.999994, -0.0035081, 0.0304973, 0.999899, 0, 0)"
+        "matrix(0.999997, -0.00263544, 0.0229102, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00351509, 0.0305636, 0.999899, 0, 0)"
       ],
       "identicalSoil": true
     },
     "coffee-stage3": {
       "matrices": [
         "matrix(0.999997, -0.00262497, 0.0228246, 0.999944, 0, 0)",
-        "matrix(0.999994, -0.00350461, 0.0304746, 0.999899, 0, 0)"
+        "matrix(0.999994, -0.00350461, 0.0304711, 0.999899, 0, 0)"
       ],
       "identicalSoil": true
     },
     "coffee-stage4": {
       "matrices": [
-        "matrix(0.999997, -0.00260577, 0.0226518, 0.999944, 0, 0)",
-        "matrix(0.999994, -0.00348192, 0.0302668, 0.999901, 0, 0)"
+        "matrix(0.999997, -0.00263544, 0.0229102, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00349763, 0.0304065, 0.9999, 0, 0)"
       ],
       "identicalSoil": true
     }
@@ -711,16 +783,16 @@
     "coffee-stage3.png"
   ],
   "bytes": {
-    "js": 503795,
+    "js": 503902,
     "images": 6122790,
     "fonts": 135540,
-    "css": 62991,
+    "css": 63401,
     "svg": 359,
     "html": 675,
     "licenses": 14204
   },
   "files": {
-    "assets/Inspector-BcH6mmNZ.js": 13232,
+    "assets/Inspector-DMwYudCz.js": 13232,
     "assets/baobab-plate-BsXieqSS.webp": 881716,
     "assets/baobab-stage1-emHvf-fK.webp": 45506,
     "assets/baobab-stage2-B5X9PXNo.webp": 62000,
@@ -737,8 +809,8 @@
     "assets/golos-text-cyrillic-600-normal-E4B8XxEn.woff2": 6696,
     "assets/golos-text-latin-400-normal-CIiKe3q1.woff2": 12496,
     "assets/golos-text-latin-600-normal-CgarV3Y5.woff2": 12964,
-    "assets/index-B3cKFect.js": 490563,
-    "assets/index-CoCTqowP.css": 62991,
+    "assets/index-CNp09zMa.css": 63401,
+    "assets/index-D0dvyE7v.js": 490670,
     "assets/jetbrains-mono-cyrillic-400-normal-DZJQuSDm.woff2": 4880,
     "assets/jetbrains-mono-latin-400-normal-CHSsXxVr.woff2": 20312,
     "assets/sequoia-stage1-BsYhqgLb.webp": 35860,
@@ -758,5 +830,5 @@
     "licenses/jetbrains-mono.txt": 4492,
     "licenses/world-atlas.txt": 747
   },
-  "totalBytes": 6840354
+  "totalBytes": 6840871
 }
