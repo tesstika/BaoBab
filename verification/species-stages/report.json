@@ -1,0 +1,762 @@
+{
+  "commit": "6d98231e5eb72be8940d9a84f0ca79a5b4088e4f",
+  "chromium": "161.0.8219.4",
+  "external": [],
+  "errors": [],
+  "httpErrors": [],
+  "overflow": [],
+  "calloutOverlaps": [],
+  "maxButtonRadiusPx": 2,
+  "visibleNativeRadios": 0,
+  "reducedMotionFrames": 0,
+  "maxCanvasDpr": 2,
+  "viewports": {
+    "light-1440": {
+      "picea-abies": {
+        "collars": [
+          657.0243859863281,
+          657.0258859863281,
+          657.0135109863281,
+          657.0250109863282,
+          657.0156359863281,
+          657.0243859863281
+        ],
+        "spread": 0.012375000000020009
+      },
+      "baobab": {
+        "collars": [
+          639.5162487792968,
+          639.5162487792968,
+          639.500248779297,
+          639.5182487792969
+        ],
+        "spread": 0.017999999999915417
+      },
+      "sequoia": {
+        "collars": [
+          639.5099987792969,
+          639.5242487792968,
+          639.514748779297,
+          639.5123737792969
+        ],
+        "spread": 0.01424999999994725
+      },
+      "coffee": {
+        "collars": [
+          639.5238737792969,
+          639.5009987792969,
+          639.5088737792969,
+          639.5099987792969
+        ],
+        "spread": 0.02287499999999909
+      }
+    },
+    "light-768": {
+      "picea-abies": {
+        "collars": [
+          725.52175,
+          725.52925,
+          725.5255,
+          725.515625,
+          725.51875,
+          725.5137500000001
+        ],
+        "spread": 0.015499999999974534
+      },
+      "baobab": {
+        "collars": [
+          710.51625,
+          710.51625,
+          710.5155,
+          710.530125
+        ],
+        "spread": 0.014625000000023647
+      },
+      "sequoia": {
+        "collars": [
+          710.509375,
+          710.5263749999999,
+          710.524125,
+          710.528
+        ],
+        "spread": 0.018625000000042746
+      },
+      "coffee": {
+        "collars": [
+          710.5274999999999,
+          710.511375,
+          710.50625,
+          710.504375
+        ],
+        "spread": 0.023124999999936335
+      }
+    },
+    "light-390": {
+      "picea-abies": {
+        "collars": [
+          563.6391372070312,
+          563.6438872070312,
+          563.6500122070313,
+          563.6485122070312,
+          563.6382622070313,
+          563.6402622070312
+        ],
+        "spread": 0.011750000000006366
+      },
+      "baobab": {
+        "collars": [
+          535.6413872070312,
+          535.6413872070312,
+          535.6335122070312,
+          535.6372622070312
+        ],
+        "spread": 0.007875000000012733
+      },
+      "sequoia": {
+        "collars": [
+          535.6240122070312,
+          535.6481219482422,
+          535.6396219482422,
+          535.6442622070313
+        ],
+        "spread": 0.024109741210963875
+      },
+      "coffee": {
+        "collars": [
+          535.6551372070312,
+          535.6380122070312,
+          535.6372622070312,
+          535.6373872070312
+        ],
+        "spread": 0.017875000000003638
+      }
+    },
+    "dark-1440": {
+      "picea-abies": {
+        "collars": [
+          657.0243859863281,
+          657.0258859863281,
+          657.0135109863281,
+          657.0250109863282,
+          657.0156359863281,
+          657.0243859863281
+        ],
+        "spread": 0.012375000000020009
+      },
+      "baobab": {
+        "collars": [
+          639.5162487792968,
+          639.5162487792968,
+          639.500248779297,
+          639.5182487792969
+        ],
+        "spread": 0.017999999999915417
+      },
+      "sequoia": {
+        "collars": [
+          639.5099987792969,
+          639.5242487792968,
+          639.514748779297,
+          639.5123737792969
+        ],
+        "spread": 0.01424999999994725
+      },
+      "coffee": {
+        "collars": [
+          639.5238737792969,
+          639.5009987792969,
+          639.5088737792969,
+          639.5099987792969
+        ],
+        "spread": 0.02287499999999909
+      }
+    },
+    "dark-768": {
+      "picea-abies": {
+        "collars": [
+          725.52175,
+          725.52925,
+          725.5255,
+          725.515625,
+          725.51875,
+          725.5137500000001
+        ],
+        "spread": 0.015499999999974534
+      },
+      "baobab": {
+        "collars": [
+          710.51625,
+          710.51625,
+          710.5155,
+          710.530125
+        ],
+        "spread": 0.014625000000023647
+      },
+      "sequoia": {
+        "collars": [
+          710.509375,
+          710.5263749999999,
+          710.524125,
+          710.528
+        ],
+        "spread": 0.018625000000042746
+      },
+      "coffee": {
+        "collars": [
+          710.5274999999999,
+          710.511375,
+          710.50625,
+          710.504375
+        ],
+        "spread": 0.023124999999936335
+      }
+    },
+    "dark-390": {
+      "picea-abies": {
+        "collars": [
+          563.6391372070312,
+          563.6438872070312,
+          563.6500122070313,
+          563.6485122070312,
+          563.6382622070313,
+          563.6402622070312
+        ],
+        "spread": 0.011750000000006366
+      },
+      "baobab": {
+        "collars": [
+          535.6413872070312,
+          535.6413872070312,
+          535.6335122070312,
+          535.6372622070312
+        ],
+        "spread": 0.007875000000012733
+      },
+      "sequoia": {
+        "collars": [
+          535.6240122070312,
+          535.6481219482422,
+          535.6396219482422,
+          535.6442622070313
+        ],
+        "spread": 0.024109741210963875
+      },
+      "coffee": {
+        "collars": [
+          535.6551372070312,
+          535.6380122070312,
+          535.6372622070312,
+          535.6373872070312
+        ],
+        "spread": 0.017875000000003638
+      }
+    }
+  },
+  "collarSpreadPx": {
+    "picea-abies": 0.015499999999974534,
+    "baobab": 0.017999999999915417,
+    "sequoia": 0.024109741210963875,
+    "coffee": 0.023124999999936335
+  },
+  "cardCollarSpreadPx": {
+    "baobab": 0.0002565264913982901,
+    "sequoia": 0.0005564981956922566,
+    "coffee": 0.0005049315158203171
+  },
+  "seedOverlays": {
+    "picea-abies": 0,
+    "baobab": 0,
+    "sequoia": 0,
+    "coffee": 0
+  },
+  "inspector": {
+    "picea-abies-stage1": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "picea-abies-stage2": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "picea-abies-stage3": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "picea-abies-stage4": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "picea-abies-stage5": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "picea-abies-stage6": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "baobab-stage1": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "baobab-stage2": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "baobab-stage3": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "baobab-stage4": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "sequoia-stage1": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "sequoia-stage2": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "sequoia-stage3": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "sequoia-stage4": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "coffee-stage1": {
+      "focused": 2,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "coffee-stage2": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "coffee-stage3": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    },
+    "coffee-stage4": {
+      "focused": 3,
+      "scale": 2.6,
+      "loupe": 2.5
+    }
+  },
+  "previews": {
+    "picea-abies": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06"
+    ],
+    "baobab": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "sequoia": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ],
+    "coffee": [
+      "01",
+      "02",
+      "03",
+      "04"
+    ]
+  },
+  "sway": {
+    "baobab-stage2": {
+      "matrices": [
+        "matrix(0.999997, -0.00264243, 0.0229678, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00350636, 0.0304885, 0.999899, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "baobab-stage3": {
+      "matrices": [
+        "matrix(0.999997, -0.00263544, 0.0229102, 0.999943, 0, 0)",
+        "matrix(0.999994, -0.00348716, 0.0303226, 0.9999, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "baobab-stage4": {
+      "matrices": [
+        "matrix(0.999996, -0.00265813, 0.0231109, 0.999942, 0, 0)",
+        "matrix(0.999994, -0.0034924, 0.0303628, 0.9999, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "sequoia-stage2": {
+      "matrices": [
+        "matrix(0.999997, -0.00258832, 0.0225051, 0.999945, 0, 0)",
+        "matrix(0.999994, -0.00349065, 0.0303418, 0.9999, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "sequoia-stage3": {
+      "matrices": [
+        "matrix(0.999996, -0.00266162, 0.0231389, 0.999942, 0, 0)",
+        "matrix(0.999994, -0.0034924, 0.030368, 0.9999, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "sequoia-stage4": {
+      "matrices": [
+        "matrix(0.999997, -0.00261275, 0.0227094, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00350287, 0.0304554, 0.999899, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "coffee-stage2": {
+      "matrices": [
+        "matrix(0.999997, -0.00259181, 0.0225348, 0.999945, 0, 0)",
+        "matrix(0.999994, -0.0035081, 0.0304973, 0.999899, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "coffee-stage3": {
+      "matrices": [
+        "matrix(0.999997, -0.00262497, 0.0228246, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00350461, 0.0304746, 0.999899, 0, 0)"
+      ],
+      "identicalSoil": true
+    },
+    "coffee-stage4": {
+      "matrices": [
+        "matrix(0.999997, -0.00260577, 0.0226518, 0.999944, 0, 0)",
+        "matrix(0.999994, -0.00348192, 0.0302668, 0.999901, 0, 0)"
+      ],
+      "identicalSoil": true
+    }
+  },
+  "trunkMethod": "At neutral wind compare every RGB channel of the 10 x 6 CSS pixel strip across the stem joint with the identical uncut plate. Exclude annotations and weather particles.",
+  "trunk": {
+    "baobab-stage2": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "baobab-stage3": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "baobab-stage4": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "sequoia-stage2": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "sequoia-stage3": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "sequoia-stage4": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "coffee-stage2": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "coffee-stage3": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "coffee-stage4": {
+      "day": {
+        "filter": "none",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "hail": {
+        "filter": "saturate(0.73) hue-rotate(15deg) brightness(1.1)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      },
+      "damage": {
+        "filter": "sepia(0.23) saturate(0.78) brightness(1.04)",
+        "deltaRGB": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "captures": [
+    "landing-species-grid.png",
+    "baobab-stage2.png",
+    "baobab-stage4.png",
+    "plant-card-sequoia-light.png",
+    "sequoia-stage2.png",
+    "sequoia-stage4.png",
+    "coffee-stage2.png",
+    "inspector-coffee-stage3.png",
+    "coffee-stage4.png",
+    "mobile-390-baobab-stage3.png",
+    "plant-card-baobab-dark.png",
+    "baobab-stage1.png",
+    "baobab-stage3.png",
+    "sequoia-stage1.png",
+    "sequoia-stage3.png",
+    "coffee-stage1.png",
+    "coffee-stage3.png"
+  ],
+  "bytes": {
+    "js": 503795,
+    "images": 6122790,
+    "fonts": 135540,
+    "css": 62991,
+    "svg": 359,
+    "html": 675,
+    "licenses": 14204
+  },
+  "files": {
+    "assets/Inspector-BcH6mmNZ.js": 13232,
+    "assets/baobab-plate-BsXieqSS.webp": 881716,
+    "assets/baobab-stage1-emHvf-fK.webp": 45506,
+    "assets/baobab-stage2-B5X9PXNo.webp": 62000,
+    "assets/baobab-stage3-DGmhx5c6.webp": 107976,
+    "assets/coffee-plate-DNsG-5SE.webp": 863518,
+    "assets/coffee-stage1-DDHOOq_Y.webp": 36540,
+    "assets/coffee-stage2-BtxfLmW9.webp": 80368,
+    "assets/coffee-stage3-Bl95ANjI.webp": 125174,
+    "assets/cormorant-garamond-cyrillic-600-italic-TElGU15G.woff2": 12060,
+    "assets/cormorant-garamond-cyrillic-600-normal-CTDAqwrI.woff2": 12144,
+    "assets/cormorant-garamond-latin-600-italic-D7csI5XT.woff2": 24044,
+    "assets/cormorant-garamond-latin-600-normal-BJ_2uknN.woff2": 23476,
+    "assets/golos-text-cyrillic-400-normal-Cdb5fGyv.woff2": 6468,
+    "assets/golos-text-cyrillic-600-normal-E4B8XxEn.woff2": 6696,
+    "assets/golos-text-latin-400-normal-CIiKe3q1.woff2": 12496,
+    "assets/golos-text-latin-600-normal-CgarV3Y5.woff2": 12964,
+    "assets/index-B3cKFect.js": 490563,
+    "assets/index-CoCTqowP.css": 62991,
+    "assets/jetbrains-mono-cyrillic-400-normal-DZJQuSDm.woff2": 4880,
+    "assets/jetbrains-mono-latin-400-normal-CHSsXxVr.woff2": 20312,
+    "assets/sequoia-stage1-BsYhqgLb.webp": 35860,
+    "assets/sequoia-stage2-CfbOuEz0.webp": 33092,
+    "assets/sequoia-stage3-BopDiYje.webp": 56792,
+    "assets/sequoia-stage4-nVAzXUk9.webp": 106344,
+    "assets/spruce-stage1-CtJZJj3s.webp": 639438,
+    "assets/spruce-stage2-HV6LPz43.webp": 630284,
+    "assets/spruce-stage3-BNhykfdF.webp": 744470,
+    "assets/spruce-stage4-CzdWom-r.jpg": 643154,
+    "assets/spruce-stage5-NVzVzNUT.webp": 572468,
+    "assets/spruce-stage6-C47JhOQ0.webp": 458090,
+    "favicon.svg": 359,
+    "index.html": 675,
+    "licenses/cormorant-garamond.txt": 4479,
+    "licenses/golos-text.txt": 4486,
+    "licenses/jetbrains-mono.txt": 4492,
+    "licenses/world-atlas.txt": 747
+  },
+  "totalBytes": 6840354
+}
