@@ -3,7 +3,7 @@ import { preview } from 'vite'
 import { readFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-const dir = 'verification/m5/'
+const dir = 'verification/m6/'
 await mkdir(dir, { recursive: true })
 execFileSync(process.execPath, [
   'node_modules/vitest/vitest.mjs',
@@ -25,7 +25,13 @@ const report = {
   errors: [],
   external: [],
   overflow: [],
+  trunkMethod:
+    'Stage 4 at neutral wind with motes and precipitation hidden. Compare mean RGB of adjacent 10x3 bark strips to the matching uncut painting. Delta subtracts natural bark variation. Motion frames are captured separately.',
   screens: {},
+  trunk: {},
+  map: {},
+  tilt: {},
+  inspector: {},
   persisted: {},
   dragRadians: {},
   stages: {},
@@ -161,11 +167,11 @@ async function run(width, theme) {
     )
     report.maxButtonRadiusPx = Math.max(report.maxButtonRadiusPx, ...radii)
     report.pillButtons += radii.filter((r) => r >= 90).length
-    assert(report.maxButtonRadiusPx <= 3)
+    assert(report.maxButtonRadiusPx <= 2)
     report.screens[key].push(name)
     if (shot)
       await page.screenshot({
-        path: dir + 'm5-' + shot + '-' + width + '.png',
+        path: dir + 'm6-' + shot + '-' + width + '.png',
         fullPage: mobile && name === 'hail',
       })
   }
@@ -191,10 +197,42 @@ async function run(width, theme) {
   report.persisted[key] = themeChanges
   await check(
     'landing',
-    desktop ? (dark ? '01-landing-dark' : '06-landing-light') : mobile && dark && '10-landing-mobile',
+    desktop
+      ? dark
+        ? '01-hero-3d-particles-dark'
+        : '02-hero-3d-particles-light'
+      : mobile && dark && '10-landing-mobile',
   )
   await measure('hero', '.pollen')
   const orbit = page.locator('.orbit')
+  const sources = []
+  for (let n = 1; n <= 6; n++) {
+    if (n === 1) {
+      if (mobile) await orbit.tap()
+      else await orbit.click()
+    } else
+      await page
+        .locator('.stage-rail button')
+        .nth(n - 1)
+        .click()
+    if (desktop || width === 768) {
+      if (desktop && n === 2) {
+        await page.waitForTimeout(330)
+        const partial = await page.locator('.pollen').evaluate((c) => +c.dataset.progress)
+        assert(partial > 0 && partial < 1)
+      }
+      await page.locator('.pollen[data-progress="1.0000"]').waitFor()
+      sources.push(
+        await page
+          .locator('.pollen')
+          .evaluate((c) => ({ height: +c.dataset.height, centroid: +c.dataset.centroid })),
+      )
+      if (desktop && dark && n === 2)
+        await page.screenshot({ path: dir + 'm6-03-hero-3d-stage2-morph-1440.png' })
+    } else sources.push(await orbit.getAttribute('data-stage'))
+  }
+  if (!mobile) assert(sources[5].height > sources[0].height + 40)
+  report.stages[key] = sources
   if (desktop) {
     const box = await orbit.boundingBox()
     const angles = () => page.locator('.pollen').evaluate((el) => el.dataset.rotation.split(',').map(Number))
@@ -214,24 +252,7 @@ async function run(width, theme) {
     assert.equal(await orbit.getAttribute('data-stage'), '6')
     report.dragRadians[theme] = { before, during, after }
   }
-  const sources = []
-  for (let n = 1; n <= 6; n++) {
-    if (n === 1) {
-      if (mobile) await orbit.tap()
-      else await orbit.click()
-    } else
-      await page
-        .locator('.stage-rail button')
-        .nth(n - 1)
-        .click()
-    const file = await orbit.locator('img').evaluate(async (el) => {
-      await el.decode()
-      return el.src.split('/').pop()
-    })
-    assert(file.includes('spruce-stage' + n))
-    sources.push(file)
-  }
-  report.stages[key] = sources
+
   const samples = []
   const startFrames = await page.evaluate(() => window.appFrames)
   for (const fraction of [0.97, 0.86, 0.61, 0.86, 0.97]) {
@@ -261,17 +282,12 @@ async function run(width, theme) {
   if (desktop && dark) {
     await page.locator('.cycle').evaluate((el) => el.scrollIntoView())
     await page.waitForTimeout(600)
-    await page.screenshot({ path: dir + 'm5-02-landing-cycle-dark-1440.png' })
+
     await page.locator('.chapter-index button').nth(2).click()
     await page.locator('.chapter-index button[aria-current]').filter({ hasText: 'Рост' }).waitFor()
     await page.waitForTimeout(600)
     await page.locator('.trial button').nth(1).click()
     await page.getByText('Верно. Сетка смягчит удар градин.').waitFor()
-    await page.setViewportSize({ width, height: 1550 })
-    await page.locator('.capabilities').evaluate((el) => el.scrollIntoView())
-    await page.waitForTimeout(450)
-    await page.screenshot({ path: dir + 'm5-03-landing-tiles-dark-1440.png' })
-    await page.setViewportSize({ width, height: 960 })
   }
   await page.evaluate(() => window.scrollTo(0, 0))
 
@@ -279,7 +295,7 @@ async function run(width, theme) {
   await check('auth')
   await page.getByRole('button', { name: /Анна Иванова/ }).click()
   if (desktop) await page.locator('.entry').last().focus()
-  await check('catalog', desktop && (dark ? '04-catalog-dark' : '07-catalog-light'))
+  await check('catalog')
   const numbers = ['01', '02', '03', '04']
   for (const selector of ['.entry b', '.places b']) {
     assert.deepEqual(await page.locator(selector).allTextContents(), numbers)
@@ -302,13 +318,75 @@ async function run(width, theme) {
         ),
     )
   }
+  const camera = async (selector) =>
+    page
+      .locator(selector)
+      .evaluate((el) => ({ scale: +el.dataset.scale, x: +el.dataset.x, y: +el.dataset.y }))
+  const waitScale = async (selector, n) => page.locator(selector + '[data-scale="' + n + '"]').waitFor()
+  await click('Вся карта')
+  await waitScale('.map', 1)
+  const initial = await camera('.map')
+  await page
+    .locator('.entry')
+    .first()
+    .evaluate((el) => el.focus({ preventScroll: true }))
+  await click('Фокус на ареал')
+  await waitScale('.map', 2.4)
+  const focused = await camera('.map')
+  assert(Math.abs(focused.y) > 0.1)
+  report.map[key] = { initial, focused }
+  if (desktop) {
+    const map = await page.locator('.map').boundingBox()
+    await page.mouse.move(map.x + map.width * 0.25, map.y + map.height * 0.48)
+    await page.mouse.down()
+    await page.mouse.move(map.x + map.width * 0.35, map.y + map.height * 0.4, { steps: 5 })
+    await page.mouse.up()
+    await page.waitForTimeout(540)
+    const pan = await camera('.map')
+    assert(pan.x > focused.x)
+    report.map[key].pan = pan
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -300)
+    await page.keyboard.up('Control')
+    await waitScale('.map', 3.2)
+    await click('Вся карта')
+    await waitScale('.map', 1)
+  }
+  await click('Вся карта')
+  await waitScale('.map', 1)
   await page.locator('.map button').first().click()
+  await waitScale('.map', 2.4)
+  assert.equal(await page.locator('.case>div').count(), 4)
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    await page
+      .locator('.preview-tabs button')
+      .nth(n - 1)
+      .click()
+    assert(
+      (await page.locator('.painting img[aria-hidden=false]').getAttribute('src')).includes(
+        'spruce-stage' + n,
+      ),
+    )
+  }
+  if (desktop) {
+    const box = await page.locator('.vitrine').boundingBox()
+    await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.61)
+    await page.waitForTimeout(500)
+    report.tilt[theme] = await page.locator('.case').evaluate((el) => getComputedStyle(el).transform)
+    assert.notEqual(report.tilt[theme], 'none')
+  }
+  await page
+    .locator('.preview-tabs button')
+    .nth(dark ? 3 : 5)
+    .click()
 
   await click('Реальное время')
   await click('Реалистичный')
   await label('Место посадки и условия среды').selectOption('1')
   await label('Субстрат / корневая среда').selectOption('2')
-  await check('plant', false)
+  if (desktop) await page.setViewportSize({ width, height: 1170 })
+  await check('plant', desktop && (dark ? '05-plant-card-dark' : '04-plant-card-3d-map-light'))
+  if (desktop) await page.setViewportSize({ width, height: 960 })
   await click('Начать наблюдение')
   await check('seed', false)
   await collar(1)
@@ -343,9 +421,130 @@ async function run(width, theme) {
   await check('my-plants')
   await page.getByRole('button', { name: 'Продолжить наблюдение' }).first().click()
   await jury('4')
-  await check('daylight', desktop && !dark && '08-watch-light')
+  await check('daylight')
+  const crops = []
+  async function seam(state) {
+    if (!desktop || !dark) return
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(900)
+    // Isolate tint from changing hail occlusion and subpixel resampling at wind angles. Compare the rendered bark
+    // to the same plate without a split to subtract natural watercolor texture.
+    const geom = await page.locator('.plate').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const layers = [...el.querySelectorAll('img')].map((img) => {
+        const s = getComputedStyle(img)
+        return [s.filter, s.opacity, s.mixBlendMode]
+      })
+      return {
+        x: Math.round(r.left + r.width * 0.5),
+        y: Math.round(r.top + (r.height * +el.dataset.joint) / 100),
+        layers,
+        filter: getComputedStyle(el).filter,
+      }
+    })
+    assert.deepEqual(...geom.layers)
+    const clip = { x: geom.x - 60, y: geom.y - 60, width: 120, height: 120 }
+    const weather = await page.addStyleTag({
+      content: '.scene canvas,.day-motes{visibility:hidden}.plate .crown{transform:none!important}',
+    })
+    const actual = (await page.screenshot({ clip })).toString('base64')
+    const unsplit = await page.addStyleTag({
+      content: '.plate .roots{clip-path:none!important}.plate .crown{visibility:hidden!important}',
+    })
+    const baseline = (await page.screenshot({ clip })).toString('base64')
+    await unsplit.evaluate((el) => el.remove())
+    await weather.evaluate((el) => el.remove())
+    crops.push({ state, actual })
+    const stats = await page.evaluate(
+      async ({ actual, baseline }) => {
+        async function sample(data) {
+          const c = document.createElement('canvas'),
+            ctx = c.getContext('2d')
+          const image = new Image()
+          image.src = 'data:image/png;base64,' + data
+          await image.decode()
+          ctx.drawImage(image, 0, 0)
+          function band(y) {
+            const pixels = ctx.getImageData(55, y, 10, 3).data
+            return [0, 1, 2].map(
+              (channel) =>
+                Array.from(pixels)
+                  .filter((_, i) => i % 4 === channel)
+                  .reduce((a, b) => a + b) / 30,
+            )
+          }
+          return [band(57), band(60)]
+        }
+        const [top, bottom] = await sample(actual),
+          [refTop, refBottom] = await sample(baseline)
+        const delta = top.map((v, i) => Math.abs(v - bottom[i] - (refTop[i] - refBottom[i])))
+        return { top, bottom, refTop, refBottom, delta, max: Math.max(...delta) }
+      },
+      { actual, baseline },
+    )
+    console.log('trunk', state, stats.delta)
+    report.trunk[state] = { ...stats, ...geom }
+    assert(stats.max <= 3)
+    if (crops.length === 3) {
+      const png = await page.evaluate(async (crops) => {
+        const c = document.createElement('canvas')
+        c.width = 1440
+        c.height = 550
+        const ctx = c.getContext('2d')
+        ctx.fillStyle = '#181815'
+        ctx.fillRect(0, 0, c.width, c.height)
+        ctx.font = '20px Golos Text'
+        ctx.fillStyle = '#f2efe7'
+        for (let i = 0; i < 3; i++) {
+          const img = new Image()
+          img.src = 'data:image/png;base64,' + crops[i].actual
+          await img.decode()
+          ctx.drawImage(img, 12 + i * 480, 70, 456, 456)
+          ctx.fillText(['Дневной свет', 'Град', 'После повреждения'][i], 20 + i * 480, 44)
+          ctx.fillRect(12 + i * 480, 297, 18, 2)
+          ctx.fillRect(450 + i * 480, 297, 18, 2)
+        }
+        return c.toDataURL().split(',')[1]
+      }, crops)
+      await writeFile(dir + 'm6-08-trunk-seam-closeup.png', Buffer.from(png, 'base64'))
+    }
+  }
+  await seam('daylight')
+  await click('Увеличить иллюстрацию')
+  await page.locator('.inspector').waitFor()
+  await page.locator('.zoom-tools button').nth(3).click()
+  await waitScale('.inspect-view', 4)
+  await click('Сбросить')
+  await waitScale('.inspect-view', 1)
+  await page.locator('.organ-list button').nth(1).click()
+  await waitScale('.inspect-view', 2.6)
+  const organ = await camera('.inspect-view')
+  assert(Math.abs(organ.x) > 0.15)
+  report.inspector[key] = { organ }
+  assert.equal(await page.locator('.inspector').evaluate((el) => el.scrollWidth - el.clientWidth), 0)
+  await click('Оптическая лупа')
+  const field = await page.locator('.inspect-view').boundingBox()
+  await page.mouse.move(field.x + field.width * 0.65, field.y + field.height * 0.55)
+  await page.locator('.loupe').waitFor()
+  await page.waitForTimeout(330)
+  if (desktop && dark) await page.screenshot({ path: dir + 'm6-06-inspector-loupe-dark-1440.png' })
+  await click('Оптическая лупа')
+  if (desktop) {
+    await page.mouse.move(field.x + field.width * 0.6, field.y + field.height * 0.5)
+    await page.mouse.down()
+    await page.mouse.move(field.x + field.width * 0.42, field.y + field.height * 0.5, { steps: 6 })
+    await page.mouse.up()
+    await page.waitForTimeout(530)
+    const pan = await camera('.inspect-view')
+    assert(pan.x < organ.x)
+    report.inspector[key].pan = pan
+    await page.mouse.wheel(0, -320)
+    await waitScale('.inspect-view', 4)
+  }
+  await click('Закрыть инспектор')
+
   await jury('Град')
-  await check('hail', dark && (desktop ? '05-watch-hail-dark' : mobile && '11-watch-mobile'))
+  await check('hail', dark && desktop && '07-watch-hail-dark')
   await measure('hail', '.scene canvas')
   if (desktop && dark) {
     const rect = await page.locator('.scene').boundingBox()
@@ -358,7 +557,7 @@ async function run(width, theme) {
         return { crown: crown.transform, roots: roots.transform, mask: crown.clipPath }
       })
       report.frames.push({ ...sample, atMs: Date.now() - start })
-      await page.screenshot({ path: dir + 'm5-hail-frame-' + suffix + '.png', clip: rect })
+      await page.screenshot({ path: dir + 'm6-hail-frame-' + suffix + '.png', clip: rect })
     }
     assert(report.frames.every((f) => f.roots === 'none' && f.mask.startsWith('polygon')))
     assert.equal(new Set(report.frames.map((f) => f.crown)).size, 3)
@@ -401,6 +600,7 @@ async function run(width, theme) {
     report.collars[key][stage - 1] = coords
   }
   await collar(4)
+  await seam('hail')
   assert.equal(await page.locator('.alert a').count(), 0)
   if (mobile) {
     await page.locator('.pin').first().click()
@@ -423,6 +623,7 @@ async function run(width, theme) {
     assert.equal(await page.locator('progress').count(), 0)
     report.gauge = await page.locator('.gauge i').evaluate((el) => getComputedStyle(el).backgroundColor)
     assert.equal(report.gauge, 'rgb(61, 153, 104)')
+    await seam('damaged')
   }
   await jury('Град')
   await page.getByText('Натянуть сетку на опорах над кроной').click()
@@ -473,10 +674,13 @@ async function run(width, theme) {
   await label('Текущий этап').selectOption('sapling')
   await page.locator('.check input').nth(1).uncheck()
   await click('Сохранить изменения')
+  assert(await page.locator('.check input').nth(3).isChecked())
+  assert(await page.locator('.check input').nth(3).isDisabled())
   await check('teacher', desktop && !dark && '09-teacher-light')
   if (desktop) {
     report.amber = await page.locator('.gauge i').evaluate((el) => getComputedStyle(el).backgroundColor)
     assert.equal(report.amber, 'rgb(217, 164, 65)')
+    assert.equal(await page.locator('.health b').getAttribute('data-level'), 'amber')
   }
   await click('Редактор списка растений')
   await check('editor')

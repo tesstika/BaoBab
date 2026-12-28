@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useCamera } from './useCamera'
 import { trace, useReduced } from './motion'
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo'
 import { feature } from 'topojson-client'
@@ -20,7 +21,11 @@ export function WorldMap({
   plants,
   open,
   active = 0,
+  interactive = false,
+  autoFocus = true,
 }: {
+  autoFocus?: boolean
+  interactive?: boolean
   active?: number
   plants: Plant[]
   open?: (p: Plant) => void
@@ -49,43 +54,97 @@ export function WorldMap({
       label: 'Культивирование в Бразилии',
       grown: true,
     })
+  const camera = useCamera(3.2, true)
+  const { view } = camera
+  function focus() {
+    const [x, y] = projection([p.lon, p.lat])!
+    const coffee = p.speciesId === 'coffee'
+    const [otherX, otherY] = coffee ? projection([-45, -20])! : [x, y]
+    const k = coffee ? 2 : 2.4
+    camera.move({ k, x: (0.5 - (x + otherX) / 2000) * k, y: (0.5 - (y + otherY) / 1050) * k })
+  }
+  useEffect(() => {
+    if (interactive && autoFocus) focus()
+  }, [autoFocus, active, p.speciesId, interactive, off])
   return (
-    <div className="map" aria-label="Интерактивная карта мира">
-      <svg ref={ref} viewBox="0 0 1000 525" aria-hidden="true">
-        <path d={path(sphere)!} fill="var(--ocean)" stroke="var(--strong)" />
-        <path d={land} stroke="var(--coast)" strokeWidth=".65" fill="var(--land)" />
-        <path d={grid} stroke="var(--coast)" opacity=".4" strokeWidth=".65" fill="none" />
-        <circle
-          key={'ring' + active}
-          className="locator"
-          cx={projection([p.lon, p.lat])![0]}
-          cy={projection([p.lon, p.lat])![1]}
-          r="38"
-          fill="none"
-          stroke="var(--copper)"
-          strokeDasharray="2 5"
-        />
-        {arc && (
-          <path key={active} className="range" d={arc} fill="none" stroke="var(--copper)" strokeWidth="2.5" />
-        )}
-      </svg>
-      {pins.map(({ p, i, x, y, label, grown }) => {
-        const [a, b] = projection([x, y])!
-        return (
-          <button
-            key={p.speciesId + grown}
-            data-lit={active === i}
-            className={grown ? 'cultivated' : ''}
-            style={{ left: a / 10 + '%', top: b / 5.25 + '%' }}
-            aria-label={p.name + ' · ' + label}
-            title={p.name + ' · ' + label}
-            disabled={!open}
-            onClick={() => open?.(p)}
-          >
-            {String(i + 1).padStart(2, '0')}
+    <div className={interactive ? 'atlas-panel' : 'mini-atlas'}>
+      <div
+        {...(interactive ? camera.bind : {})}
+        tabIndex={interactive ? 0 : undefined}
+        className="map"
+        aria-label="Интерактивная карта мира"
+      >
+        <div className="geography" style={{ transform: camera.transform }}>
+          <svg ref={ref} viewBox="0 0 1000 525" aria-hidden="true">
+            <path d={path(sphere)!} fill="var(--ocean)" stroke="var(--strong)" />
+            <path d={land} stroke="var(--coast)" strokeWidth=".65" fill="var(--land)" />
+            <path d={grid} stroke="var(--coast)" opacity=".4" strokeWidth=".65" fill="none" />
+            <circle
+              key={'ring' + active}
+              className="locator"
+              cx={projection([p.lon, p.lat])![0]}
+              cy={projection([p.lon, p.lat])![1]}
+              r="38"
+              fill="none"
+              stroke="var(--copper)"
+              strokeDasharray="2 5"
+            />
+            {arc && (
+              <path
+                key={active}
+                className="range"
+                d={arc}
+                fill="none"
+                stroke="var(--copper)"
+                strokeWidth="2.5"
+              />
+            )}
+          </svg>
+        </div>
+        {pins.map(({ p, i, x, y, label, grown }) => {
+          const [a, b] = projection([x, y])!
+          return (
+            <button
+              key={p.speciesId + grown}
+              data-lit={active === i}
+              className={grown ? 'cultivated' : ''}
+              style={{
+                left: 50 + (a / 10 - 50) * view.k + 100 * view.x + '%',
+                top: 50 + (b / 5.25 - 50) * view.k + 100 * view.y + '%',
+              }}
+              aria-label={p.name + ' · ' + label}
+              title={p.name + ' · ' + label}
+              disabled={!open}
+              hidden={
+                Math.abs((a / 1000 - 0.5) * view.k + view.x) > 0.492 ||
+                Math.abs((b / 525 - 0.5) * view.k + view.y) > 0.492
+              }
+              onClick={() => open?.(p)}
+            >
+              {String(i + 1).padStart(2, '0')}
+            </button>
+          )
+        })}
+      </div>
+      {interactive && (
+        <div className="map-tools">
+          <button aria-label="Приблизить" onClick={() => camera.zoom(view.k + 0.45)} disabled={view.k >= 3.2}>
+            +
           </button>
-        )
-      })}
+          <button aria-label="Отдалить" onClick={() => camera.zoom(view.k - 0.45)} disabled={view.k <= 1}>
+            −
+          </button>
+          <button aria-label="Фокус на ареал" onClick={focus}>
+            ⌖ <span>Ареал</span>
+          </button>
+          <button aria-label="Вся карта" onClick={camera.home}>
+            1× <span>Вся карта</span>
+          </button>
+          <output>
+            {Math.abs(p.lat)}°{p.lat < 0 ? 'S' : 'N'} · {Math.abs(p.lon)}°{p.lon < 0 ? 'W' : 'E'}
+          </output>
+        </div>
+      )}
     </div>
   )
 }

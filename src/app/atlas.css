@@ -298,14 +298,9 @@ nav small {
   position: absolute;
   filter: brightness(1.06) contrast(1.12);
 }
-.plate[data-soil='peat'] .roots {
-  filter: brightness(1.02) contrast(1.23) saturate(0.8);
-}
-.plate[data-soil='mineral'] .roots {
-  filter: brightness(1.19) saturate(0.52);
-}
-.scene.damage .crown {
-  filter: sepia(0.55) saturate(0.75) brightness(1.13) contrast(1.14);
+/* Tint the assembled specimen once, including the bare stem joint. */
+.scene.damage .plate {
+  filter: sepia(0.23) saturate(0.78) brightness(1.04);
 }
 .sky {
   background:
@@ -313,7 +308,7 @@ nav small {
     linear-gradient(150deg, #415869, #627d8b 60%, #445c6c);
   border-color: #526977;
 }
-.storm .plate {
+.scene.storm .plate {
   filter: saturate(0.73) hue-rotate(15deg) brightness(1.1);
 }
 .storm .ruler {

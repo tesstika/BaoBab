@@ -16,6 +16,7 @@ import './platform.css'
 import './diorama.css'
 import './exhibition.css'
 import './landing.css'
+import './studio.css'
 const repo: PlatformRepository = new LocalRepository(localStorage)
 function Platform() {
   const [db, set] = useState(() => repo.load()),
@@ -68,8 +69,8 @@ function Platform() {
           },
         })
       : null
-    const clear = Array.from(main.querySelectorAll<HTMLElement>('.entry,.profile,.collection article')).map(
-      (el) => depth(el),
+    const clear = Array.from(main.querySelectorAll<HTMLElement>('.entry,.collection article')).map((el) =>
+      depth(el),
     )
     function press(e: Event) {
       if (!(e.target instanceof Element)) return

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { asset } from '../assets/speciesAssets'
 import { Icon } from '../components/Icon'
 import { Brand, ThemeSwitch, type ThemeProps } from '../components/Brand'
-import { BotanicalOrbit } from '../components/Specimen'
+import { HeroParticleSpruce } from '../components/HeroParticleSpruce'
 import { WorldMap } from '../components/Map'
 import { useReduced } from '../components/motion'
 import { scrollMotion } from '../components/scrollMotion'
@@ -200,7 +200,7 @@ export function Landing({
               <span>Офлайн-демо</span>
             </div>
           </div>
-          <BotanicalOrbit theme={theme.theme} />
+          <HeroParticleSpruce theme={theme.theme} />
         </div>
       </section>
       <section className="cycle wrap">

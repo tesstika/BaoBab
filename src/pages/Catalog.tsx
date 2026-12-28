@@ -18,7 +18,7 @@ import {
 import type { App } from '../services/storage'
 export const count = (n: number) => n + (n === 1 ? ' этап' : n < 5 ? ' этапа' : ' этапов')
 export function Catalog({ db, go }: App) {
-  const [active, focus] = useState(0)
+  const [active, focus] = useState<number | null>(null)
   const open = (p: Plant) => go('/plant/' + p.speciesId)
   return (
     <>
@@ -33,7 +33,9 @@ export function Catalog({ db, go }: App) {
             <button
               className="entry"
               data-lit={active === i}
-              onPointerEnter={() => focus(i)}
+              onPointerEnter={() => {
+                if (matchMedia('(pointer:fine)').matches) focus(i)
+              }}
               onFocus={() => focus(i)}
               key={p.speciesId}
               onClick={() => open(p)}
@@ -54,7 +56,13 @@ export function Catalog({ db, go }: App) {
         </section>
         <section className="cartography">
           <h2>Интерактивная карта мира</h2>
-          <WorldMap plants={db.plants} open={open} active={active} />
+          <WorldMap
+            plants={db.plants}
+            interactive
+            autoFocus={active !== null}
+            open={open}
+            active={active ?? 0}
+          />
           <div className="row key">
             <span>Ареал происхождения</span>
             <span>Культивирование</span>
@@ -64,7 +72,9 @@ export function Catalog({ db, go }: App) {
               <button
                 key={p.speciesId}
                 onFocus={() => focus(i)}
-                onPointerEnter={() => focus(i)}
+                onPointerEnter={() => {
+                  if (matchMedia('(pointer:fine)').matches) focus(i)
+                }}
                 onClick={() => open(p)}
               >
                 <b>{String(i + 1).padStart(2, '0')}</b>
@@ -122,29 +132,8 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
       </div>
       <div className="spread setup">
         <section>
-          <div
-            className="profile"
-            style={{ '--tint': cfg.habitat * 15 - cfg.soil * 12 + 'deg' } as React.CSSProperties}
-          >
-            <Specimen
-              latin={p.latin}
-              origin={Math.abs(p.lat) + '°' + (p.lat < 0 ? 'S' : 'N')}
-              image={
-                p.stages[Math.min(4, p.stages.length) - 1].image ??
-                asset(p.speciesId, Math.min(4, p.stages.length))
-              }
-            />
-            <div>
-              <h2>{p.region}</h2>
-              <p>{p.description}</p>
-              <WorldMap plants={[p]} />
-            </div>
-          </div>
-          <ol className="outline">
-            {p.stages.map((s) => (
-              <li key={s.stageId}>{s.title}</li>
-            ))}
-          </ol>
+          <Specimen plant={p} settings={cfg} />
+          <WorldMap plants={[p]} interactive />
         </section>
         <section className="folio study stack">
           <h2>Условия выращивания</h2>

@@ -48,7 +48,6 @@
   background: radial-gradient(ellipse, #eed7a9, #836349);
 }
 .plate,
-.plate img,
 .leader,
 .weather,
 .caption,
@@ -72,10 +71,8 @@
   background: repeating-radial-gradient(circle, #9c794728 0 1px, transparent 1px 57px);
   opacity: 0.5;
   inset: -10%;
-  transform: translate3d(calc(var(--dx, 0px) * 0.45), calc(var(--dy, 0px) * 0.45), 0);
 }
 .scene canvas {
-  transform: translate3d(calc(var(--dx, 0px) * -0.32), calc(var(--dy, 0px) * -0.32), 0) scale(1.05);
 }
 .nutrients i {
   position: absolute;

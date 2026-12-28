@@ -5,8 +5,9 @@ import type { EventKind } from '../domain/types'
 import { Icon } from './Icon'
 import { mountWeather, sway } from './weather'
 import { animate, stagger } from 'animejs'
-import { bounce, depth, trace, useReduced } from './motion'
+import { bounce, trace, useReduced } from './motion'
 
+import { Inspector } from './Inspector'
 interface Plate {
   source: string
   collar: [number, number]
@@ -157,6 +158,23 @@ const cuts: Record<number, { joint: number; edge: number[][] }> = {
     ],
   },
 }
+const companionOrgans: Record<string, Plate['organs']> = {
+  baobab: [
+    ['Крона', 70, 21, 'right'],
+    ['Плод баобаба', 34, 43, 'left'],
+    ['Запасающий ствол', 59, 55, 'right'],
+  ],
+  sequoia: [
+    ['Боковой побег', 25, 34, 'left'],
+    ['Главный ствол', 52, 48, 'right'],
+    ['Опорные корни', 43, 69, 'left'],
+  ],
+  coffee: [
+    ['Цветки кофе', 75, 38, 'right'],
+    ['Плоды кофе', 39, 49, 'left'],
+    ['Боковые корни', 60, 80, 'right'],
+  ],
+}
 interface Scene {
   pulse?: string
   number: number
@@ -198,11 +216,11 @@ export function PlantRendererAdapter({
     width: 100,
     crownHeight: 100,
     base: 89.5,
-    organs: [],
+    organs: image ? [] : (companionOrgans[id] ?? []),
   }
   const crown = useRef<HTMLImageElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const zoom = useRef<HTMLDialogElement>(null)
+  const [inspecting, inspect] = useState(false)
   const [selected, select] = useState<number | null>(null)
   const {
     source,
@@ -213,7 +231,9 @@ export function PlantRendererAdapter({
     organs,
   } = (id === 'picea-abies' && !image && plates[number]) || generic
   const organLabel = (index: number) =>
-    kind === 'hail' && number === 4 && index === 0 ? 'Угроза для почки' : organs[index][0]
+    kind === 'hail' && id === 'picea-abies' && number === 4 && index === 0
+      ? 'Угроза для почки'
+      : organs[index][0]
   // Match collar (50%, 62%) and soil baseline (89.5%) across all six crops.
   const soilHeight = (100 * 27.5) / (base - cy)
   const cut = id === 'picea-abies' && !image ? cuts[number] : undefined
@@ -241,12 +261,12 @@ export function PlantRendererAdapter({
   useEffect(() => {
     if (off) return
     const el = chamber.current!
-    const unbind = depth(el)
+
     const stop = trace(el, '.leader path')
     const bloom = cut ? animate(crown.current!, { scaleY: [0.86, 1], ease: bounce }) : undefined
     return () => {
       stop?.()
-      unbind()
+
       bloom?.cancel()
     }
   }, [off, cut])
@@ -279,7 +299,21 @@ export function PlantRendererAdapter({
         <div className="contours" />
         <div className="sky" />
         <div className="ruler" />
-        <div className="plate" data-soil={substrate}>
+        {!damaged && !weather && !off && (
+          <div className="day-motes" aria-hidden="true">
+            {Array.from({ length: 16 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: 7 + ((i * 37) % 86) + '%',
+                  top: 24 + ((i * 29) % 50) + '%',
+                  animationDelay: -i * 1.7 + 's',
+                }}
+              />
+            ))}
+          </div>
+        )}
+        <div className="plate" data-soil={substrate} data-joint={jointY}>
           <img
             className="roots"
             src={source}
@@ -312,11 +346,11 @@ export function PlantRendererAdapter({
           <Icon name={storm ? 'hail' : 'sun'} />
           {kind ? threats[kind] : 'Дневной свет'}
         </div>
-        <button className="zoom" aria-label="Увеличить иллюстрацию" onClick={() => zoom.current?.showModal()}>
+        <button className="zoom" aria-label="Увеличить иллюстрацию" onClick={() => inspect(true)}>
           <Icon name="zoom" />
         </button>
         <div className="annotations">
-          {number === 1 && organs.length > 0 && (
+          {id === 'picea-abies' && number === 1 && organs.length > 0 && (
             <div className="seed-detail" aria-hidden="true">
               <img src={source} alt="" style={{ transform: 'translate(-' + cx + '%, -' + cy + '%)' }} />
             </div>
@@ -365,13 +399,10 @@ export function PlantRendererAdapter({
         {(storm || damaged) && (
           <div className="warning">{damaged ? 'Есть повреждения' : 'Требуется уход'}</div>
         )}
-        <dialog ref={zoom} aria-label="Иллюстрация крупным планом">
-          <button className="zoom" aria-label="Закрыть" onClick={() => zoom.current?.close()}>
-            <Icon name="close" />
-          </button>
-          <img src={source} alt={title} loading="lazy" />
-        </dialog>
       </div>
+      {inspecting && (
+        <Inspector source={source} title={title} latin={latin} organs={organs} close={() => inspect(false)} />
+      )}
       <div className="legend" role="group" aria-label="Части растения">
         {organs.map(([name], i) => (
           <button key={name} aria-pressed={selected === i} onClick={() => select(i)}>

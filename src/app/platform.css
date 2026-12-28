@@ -355,9 +355,7 @@ label {
 .editor .between button {
   color: var(--error);
 }
-.plate[data-soil='hydro'] .roots {
-  filter: hue-rotate(135deg) saturate(0.48) brightness(1.15);
-}
+
 nav {
   overflow-x: auto;
   padding: 5px;

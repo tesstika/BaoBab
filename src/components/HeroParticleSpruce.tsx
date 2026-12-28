@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react'
+import { animate, spring } from 'animejs'
+
+import { useReduced } from './motion'
+import { mountOrbit } from './orbit'
+
+const stages = [
+  'Посадка семени',
+  'Прорастание семени',
+  'Молодой росток',
+  'Развитие саженца',
+  'Молодое дерево',
+  'Взрослое дерево',
+]
+export function HeroParticleSpruce({ theme }: { theme: string }) {
+  const [stage, set] = useState(6)
+  const button = useRef<HTMLButtonElement>(null)
+  const off = useReduced()
+  const sculpture = useRef<ReturnType<typeof mountOrbit> | null>(null)
+  const rotation = useRef({ x: -0.22, y: 0 })
+  const drag = useRef({ id: -1, x: 0, y: 0, time: 0, vx: 0, vy: 0, travel: 0 })
+  const inertia = useRef<ReturnType<typeof animate> | null>(null)
+  useEffect(() => {
+    const engine = mountOrbit(
+      button.current!.querySelector('canvas')!,
+      rotation.current,
+      off,
+      theme === 'light',
+      stage,
+    )
+    sculpture.current = engine
+    return () => {
+      engine.stop()
+      inertia.current?.cancel()
+    }
+  }, [theme, off])
+  function choose(n: number) {
+    set(n)
+    sculpture.current?.morph(n)
+  }
+  function finish(e: React.PointerEvent<HTMLButtonElement>) {
+    const d = drag.current
+    if (d.id !== e.pointerId) return
+    d.id = -1
+    const el = e.currentTarget
+    el.removeAttribute('data-drag')
+    if (off || d.travel < 5 || e.type === 'pointercancel') return
+    const r = rotation.current
+    const drift = Math.max(0, 1 - (e.timeStamp - d.time) / 120) * 155
+    inertia.current = animate(r, {
+      x: r.x + d.vx * drift,
+      y: r.y + d.vy * drift,
+      ease: spring({ stiffness: 58, damping: 13 }),
+    })
+  }
+  return (
+    <div className="showcase">
+      <button
+        ref={button}
+        className="orbit"
+        aria-label="Следующая стадия роста ели"
+        data-stage={stage}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return
+          inertia.current?.cancel()
+          e.currentTarget.setPointerCapture(e.pointerId)
+          e.currentTarget.dataset.drag = ''
+          drag.current = {
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            time: e.timeStamp,
+            vx: 0,
+            vy: 0,
+            travel: 0,
+          }
+        }}
+        onPointerMove={(e) => {
+          if (!e.isPrimary) return
+          const el = e.currentTarget,
+            d = drag.current
+          if (d.id === e.pointerId) {
+            const dx = e.clientX - d.x,
+              dy = e.clientY - d.y,
+              dt = Math.max(8, e.timeStamp - d.time)
+            d.travel += Math.hypot(dx, dy)
+            if (!off) {
+              const factor = 5 / el.clientWidth
+              rotation.current.y += dx * factor
+              rotation.current.x -= dy * factor
+              d.vx = Math.max(-0.012, Math.min(0.012, (-dy * factor) / dt))
+              d.vy = Math.max(-0.012, Math.min(0.012, (dx * factor) / dt))
+            }
+            d.x = e.clientX
+            d.y = e.clientY
+            d.time = e.timeStamp
+          }
+        }}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        onLostPointerCapture={finish}
+        onClick={(e) => {
+          if (e.detail === 0 || drag.current.travel < 5) choose((stage % 6) + 1)
+        }}
+      >
+        <canvas className="pollen" aria-hidden="true" />
+      </button>
+      <div className="stage-rail" role="group" aria-label="Стадии роста">
+        {stages.map((s, i) => (
+          <button
+            key={s}
+            onClick={() => choose(i + 1)}
+            title={s}
+            aria-label={'0' + (i + 1) + ' · ' + s}
+            aria-pressed={i + 1 === stage}
+          >
+            0{i + 1}
+          </button>
+        ))}
+      </div>
+      <div className="gesture" aria-live="polite">
+        <span className="sr-only">{stages[stage - 1]}</span>Потяните, чтобы вращать · Нажмите, чтобы вырастить
+        · 01–06
+      </div>
+    </div>
+  )
+}

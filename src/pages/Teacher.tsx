@@ -154,7 +154,7 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
               <label className="check" key={s.stageId}>
                 <input
                   type="checkbox"
-                  checked={b.unlocked.includes(s.stageId)}
+                  checked={b.stageId === s.stageId || b.unlocked.includes(s.stageId)}
                   disabled={s.stageId === b.stageId}
                   onChange={(e) =>
                     set({

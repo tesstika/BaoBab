@@ -16,6 +16,7 @@ export function Health({ b }: { b: RecordBook }) {
       const health = Math.round(v.health)
       n.textContent = health + ' / 100'
       bar.style.width = v.health + '%'
+      n.dataset.level = health >= 70 ? 'healthy' : health >= 40 ? 'amber' : 'low'
       bar.style.backgroundColor = health >= 70 ? '#3D9968' : health >= 40 ? '#D9A441' : '#D95338'
     }
     if (off || v.health === b.health) {

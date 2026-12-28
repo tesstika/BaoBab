@@ -120,19 +120,6 @@ main.landing {
   left: -5.5%;
   height: 100%;
 }
-.orbit .sheet {
-  height: 74%;
-  aspect-ratio: 3/4;
-  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
-  transition: transform 0.32s ease;
-  pointer-events: none;
-}
-.orbit[data-drag] .sheet {
-  transition: transform 0.08s;
-}
-.orbit .sheet img {
-  height: 87%;
-}
 .stage-rail {
   display: flex;
   border: 1px solid var(--strong);
@@ -227,7 +214,7 @@ main.landing {
   gap: 16px;
   justify-items: center;
 }
-.range-preview .map {
+.range-preview .mini-atlas {
   width: min(100%, 520px);
 }
 .range-preview > div:nth-child(2) {
