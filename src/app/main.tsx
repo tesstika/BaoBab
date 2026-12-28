@@ -17,6 +17,7 @@ import './diorama.css'
 import './exhibition.css'
 import './landing.css'
 import './studio.css'
+import './teacher.css'
 const repo: PlatformRepository = new LocalRepository(localStorage)
 function Platform() {
   const [db, set] = useState(() => repo.load()),

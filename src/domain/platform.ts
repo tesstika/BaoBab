@@ -30,6 +30,7 @@ export interface Lesson {
   theory: string
   focus: string
   image?: string
+  imageName?: string
   kind: EventKind
   game: Game
   reward: number

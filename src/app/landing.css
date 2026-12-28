@@ -120,6 +120,32 @@ main.landing {
   left: -5.5%;
   height: 100%;
 }
+[data-theme='light'] .showcase .orbit {
+  width: 96%;
+  margin-bottom: 16px;
+  background: radial-gradient(ellipse at 50% 45%, #313420 0%, #1c2019 45%, #141613 77%);
+  border: 1px solid #b8b09e;
+  box-shadow: inset 0 0 35px #0e0e0ab3;
+  overflow: hidden;
+}
+[data-theme='light'] .orbit::before,
+[data-theme='light'] .orbit::after {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  pointer-events: none;
+  --tick: linear-gradient(#b8b09eaa 0 0);
+  background:
+    var(--tick) left top,
+    var(--tick) right top,
+    var(--tick) left bottom,
+    var(--tick) right bottom;
+  background-size: 15px 1px;
+  background-repeat: no-repeat;
+}
+[data-theme='light'] .orbit::after {
+  background-size: 1px 15px;
+}
 .stage-rail {
   display: flex;
   border: 1px solid var(--strong);

@@ -3,7 +3,7 @@ import { animate } from 'animejs'
 import { Icon } from './Icon'
 import type { RecordBook } from '../domain/platform'
 import { useReduced } from './motion'
-export function Health({ b }: { b: RecordBook }) {
+export function Health({ b, instant = false }: { b: RecordBook; instant?: boolean }) {
   const off = useReduced(),
     fill = useRef<HTMLElement>(null),
     numeric = useRef<HTMLElement>(null)
@@ -19,7 +19,7 @@ export function Health({ b }: { b: RecordBook }) {
       n.dataset.level = health >= 70 ? 'healthy' : health >= 40 ? 'amber' : 'low'
       bar.style.backgroundColor = health >= 70 ? '#3D9968' : health >= 40 ? '#D9A441' : '#D95338'
     }
-    if (off || v.health === b.health) {
+    if (instant || off || v.health === b.health) {
       v.health = b.health
       paint()
       return
@@ -28,7 +28,7 @@ export function Health({ b }: { b: RecordBook }) {
     return () => {
       a.cancel()
     }
-  }, [b.health, off])
+  }, [b.health, off, instant])
   return (
     <>
       <div className="health">

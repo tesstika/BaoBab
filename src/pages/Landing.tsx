@@ -200,7 +200,7 @@ export function Landing({
               <span>Офлайн-демо</span>
             </div>
           </div>
-          <HeroParticleSpruce theme={theme.theme} />
+          <HeroParticleSpruce />
         </div>
       </section>
       <section className="cycle wrap">

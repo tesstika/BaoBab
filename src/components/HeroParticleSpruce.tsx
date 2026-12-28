@@ -12,7 +12,7 @@ const stages = [
   'Молодое дерево',
   'Взрослое дерево',
 ]
-export function HeroParticleSpruce({ theme }: { theme: string }) {
+export function HeroParticleSpruce() {
   const [stage, set] = useState(6)
   const button = useRef<HTMLButtonElement>(null)
   const off = useReduced()
@@ -21,19 +21,13 @@ export function HeroParticleSpruce({ theme }: { theme: string }) {
   const drag = useRef({ id: -1, x: 0, y: 0, time: 0, vx: 0, vy: 0, travel: 0 })
   const inertia = useRef<ReturnType<typeof animate> | null>(null)
   useEffect(() => {
-    const engine = mountOrbit(
-      button.current!.querySelector('canvas')!,
-      rotation.current,
-      off,
-      theme === 'light',
-      stage,
-    )
+    const engine = mountOrbit(button.current!.querySelector('canvas')!, rotation.current, off, stage)
     sculpture.current = engine
     return () => {
       engine.stop()
       inertia.current?.cancel()
     }
-  }, [theme, off])
+  }, [off])
   function choose(n: number) {
     set(n)
     sculpture.current?.morph(n)

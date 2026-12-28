@@ -3,7 +3,7 @@ import { preview } from 'vite'
 import { readFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-const dir = 'verification/m6/'
+const dir = 'verification/m7/'
 await mkdir(dir, { recursive: true })
 execFileSync(process.execPath, [
   'node_modules/vitest/vitest.mjs',
@@ -23,6 +23,10 @@ const report = {
   tests: tests.numPassedTests,
   chromium: browser.version(),
   errors: [],
+  httpErrors: [],
+  visibleNativeRadios: 0,
+  faviconStatus: {},
+  particles: {},
   external: [],
   overflow: [],
   trunkMethod:
@@ -42,7 +46,7 @@ const report = {
   motion: {},
   frames: [],
   timelineContrast: {},
-  bytes: { js: 0, css: 0, fonts: 0, images: 0, licenses: 0, html: 0 },
+  bytes: { js: 0, css: 0, fonts: 0, images: 0, svg: 0, licenses: 0, html: 0 },
   topoJSONSourceBytesIncludedInJS: (await stat('node_modules/world-atlas/countries-110m.json')).size,
 }
 for (const f of await readdir('dist', { recursive: true })) {
@@ -109,6 +113,9 @@ async function run(width, theme) {
     if (desktop) assert(result.samples >= 10)
     else assert.equal(result.appFrames, 0)
   }
+  page.on('response', (r) => {
+    if (r.status() >= 400) report.httpErrors.push({ url: r.url(), status: r.status() })
+  })
   page.on('pageerror', (e) => {
     console.log(String(e))
     report.errors.push(String(e))
@@ -171,8 +178,8 @@ async function run(width, theme) {
     report.screens[key].push(name)
     if (shot)
       await page.screenshot({
-        path: dir + 'm6-' + shot + '-' + width + '.png',
-        fullPage: mobile && name === 'hail',
+        path: dir + 'm7-' + shot + '-' + width + '.png',
+        fullPage: ['teacher', 'stages', 'attachments'].includes(name),
       })
   }
   report.screens[key] = []
@@ -183,6 +190,14 @@ async function run(width, theme) {
   const themeName = () => page.evaluate(() => document.documentElement.dataset.theme)
   assert.equal(await themeName(), 'dark')
   assert.equal(await page.title(), 'BaoBab — Вырасти растение')
+  report.faviconStatus[key] = await page.evaluate(async () => {
+    const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]')
+    const response = await fetch(icon.href)
+    if (!response.headers.get('content-type').includes('image/svg+xml'))
+      throw new Error('Invalid favicon type')
+    return response.status
+  })
+  assert.equal(report.faviconStatus[key], 200)
   const themeChanges = []
   for (const next of dark ? ['light', 'dark'] : ['light', 'dark', 'light']) {
     await page
@@ -195,14 +210,14 @@ async function run(width, theme) {
     assert.equal(themeChanges.at(-1), next)
   }
   report.persisted[key] = themeChanges
-  await check(
-    'landing',
-    desktop
-      ? dark
-        ? '01-hero-3d-particles-dark'
-        : '02-hero-3d-particles-light'
-      : mobile && dark && '10-landing-mobile',
-  )
+  await check('landing', desktop && (dark ? '02-hero-dark' : '01-hero-light'))
+  report.particles[key] = await page.locator('.pollen').evaluate((c) => +c.dataset.particles)
+  assert.equal(report.particles[key], 3800)
+  if (!dark)
+    assert.equal(
+      await page.locator('.orbit').evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgb(20, 22, 19)',
+    )
   await measure('hero', '.pollen')
   const orbit = page.locator('.orbit')
   const sources = []
@@ -227,8 +242,6 @@ async function run(width, theme) {
           .locator('.pollen')
           .evaluate((c) => ({ height: +c.dataset.height, centroid: +c.dataset.centroid })),
       )
-      if (desktop && dark && n === 2)
-        await page.screenshot({ path: dir + 'm6-03-hero-3d-stage2-morph-1440.png' })
     } else sources.push(await orbit.getAttribute('data-stage'))
   }
   if (!mobile) assert(sources[5].height > sources[0].height + 40)
@@ -385,7 +398,7 @@ async function run(width, theme) {
   await label('Место посадки и условия среды').selectOption('1')
   await label('Субстрат / корневая среда').selectOption('2')
   if (desktop) await page.setViewportSize({ width, height: 1170 })
-  await check('plant', desktop && (dark ? '05-plant-card-dark' : '04-plant-card-3d-map-light'))
+  await check('plant')
   if (desktop) await page.setViewportSize({ width, height: 960 })
   await click('Начать наблюдение')
   await check('seed', false)
@@ -484,7 +497,7 @@ async function run(width, theme) {
     )
     console.log('trunk', state, stats.delta)
     report.trunk[state] = { ...stats, ...geom }
-    assert(stats.max <= 3)
+    assert.equal(stats.max, 0)
     if (crops.length === 3) {
       const png = await page.evaluate(async (crops) => {
         const c = document.createElement('canvas')
@@ -506,7 +519,7 @@ async function run(width, theme) {
         }
         return c.toDataURL().split(',')[1]
       }, crops)
-      await writeFile(dir + 'm6-08-trunk-seam-closeup.png', Buffer.from(png, 'base64'))
+      await writeFile(dir + 'm7-trunk-seam-closeup.png', Buffer.from(png, 'base64'))
     }
   }
   await seam('daylight')
@@ -527,7 +540,6 @@ async function run(width, theme) {
   await page.mouse.move(field.x + field.width * 0.65, field.y + field.height * 0.55)
   await page.locator('.loupe').waitFor()
   await page.waitForTimeout(330)
-  if (desktop && dark) await page.screenshot({ path: dir + 'm6-06-inspector-loupe-dark-1440.png' })
   await click('Оптическая лупа')
   if (desktop) {
     await page.mouse.move(field.x + field.width * 0.6, field.y + field.height * 0.5)
@@ -544,7 +556,7 @@ async function run(width, theme) {
   await click('Закрыть инспектор')
 
   await jury('Град')
-  await check('hail', dark && desktop && '07-watch-hail-dark')
+  await check('hail')
   await measure('hail', '.scene canvas')
   if (desktop && dark) {
     const rect = await page.locator('.scene').boundingBox()
@@ -557,7 +569,7 @@ async function run(width, theme) {
         return { crown: crown.transform, roots: roots.transform, mask: crown.clipPath }
       })
       report.frames.push({ ...sample, atMs: Date.now() - start })
-      await page.screenshot({ path: dir + 'm6-hail-frame-' + suffix + '.png', clip: rect })
+      await page.screenshot({ path: dir + 'm7-hail-frame-' + suffix + '.png', clip: rect })
     }
     assert(report.frames.every((f) => f.roots === 'none' && f.mask.startsWith('polygon')))
     assert.equal(new Set(report.frames.map((f) => f.crown)).size, 3)
@@ -670,13 +682,32 @@ async function run(width, theme) {
   await click('Проверить ответ')
   assert.equal((await db()).books[0].done.length, 5)
   await jury('Кабинет преподавателя')
+  await click('БИО-102')
+  assert.match(await page.locator('.roster').innerText(), /Мария Волкова/)
+  await click('БИО-101')
+  await page.locator('.roster button').nth(1).press('Enter')
+  assert.equal(await label('Активное растение').inputValue(), 'pavel-spruce')
+  await page.locator('.roster button').first().click()
+  const slider = page.getByRole('slider')
+  await slider.press('Home')
+  assert.equal(await label('Здоровье (0–100)').inputValue(), '0')
   await label('Здоровье (0–100)').fill('67')
+  assert.equal(await slider.inputValue(), '67')
+  assert.equal(await page.locator('.health b').textContent(), '67 / 100')
   await label('Текущий этап').selectOption('sapling')
   await page.locator('.check input').nth(1).uncheck()
   await click('Сохранить изменения')
   assert(await page.locator('.check input').nth(3).isChecked())
   assert(await page.locator('.check input').nth(3).isDisabled())
-  await check('teacher', desktop && !dark && '09-teacher-light')
+  await page.getByText('Изменения сохранены').waitFor()
+  await check(
+    'teacher',
+    desktop
+      ? dark
+        ? '04-teacher-student-dark'
+        : '03-teacher-student-light'
+      : mobile && !dark && '07-teacher-mobile',
+  )
   if (desktop) {
     report.amber = await page.locator('.gauge i').evaluate((el) => getComputedStyle(el).backgroundColor)
     assert.equal(report.amber, 'rgb(217, 164, 65)')
@@ -684,11 +715,43 @@ async function run(width, theme) {
   }
   await click('Редактор списка растений')
   await check('editor')
+  await page.locator('.species-roster button').nth(1).click()
+  assert.equal(await page.getByLabel('Название', { exact: true }).inputValue(), 'Баобаб')
+  await page.locator('.species-roster button').first().click()
+  await click('Этапы и задания')
+  await page.locator('.stage-rail button').nth(3).click()
+  const options = page.locator('.answer-edit button')
+  assert.equal(await options.count(), 3)
+  report.visibleNativeRadios += await page.locator('.editor input[type=radio]:visible').count()
+  assert.equal(report.visibleNativeRadios, 0)
+  assert.equal(await page.locator('.editor input[type=file]:visible').count(), 0)
+  await options.first().click()
+  assert.equal(await options.first().getAttribute('aria-pressed'), 'true')
+  await click('Сохранить изменения')
+  assert.deepEqual((await db()).plants[0].stages[3].game.answers, ['0'])
+  await options.nth(1).click()
+  await click('Сохранить изменения')
+  assert.deepEqual((await db()).plants[0].stages[3].game.answers, ['1'])
+  await check('stages', desktop && dark && '05-teacher-plant-stages-dark')
+  if (desktop) {
+    const chooser = page.waitForEvent('filechooser')
+    await click('Загрузить изображение этапа')
+    await (await chooser).setFiles('src/assets/spruce-stage6.webp')
+    await page.getByText('spruce-stage6.webp').waitFor()
+    assert.match(await page.locator('.stage-preview img').getAttribute('src'), /^data:image\/webp/)
+    await click('Сохранить изменения')
+    assert.equal((await db()).plants[0].stages[3].imageName, 'spruce-stage6.webp')
+    await click('Вернуть исходное изображение')
+    await page.getByText('Базовая пластина атласа').waitFor()
+  }
+  await click('Учебные материалы')
   await label('Куда прикрепить').selectOption('sapling')
   await label('Заголовок материала').fill('Работа в питомнике')
   await label('Содержание или URL').fill('Измерьте длину побега.')
   await click('Добавить материал')
   await click('Сохранить изменения')
+  assert.equal((await db()).plants[0].stages[3].image, undefined)
+  await check('attachments', desktop && !dark && '06-teacher-materials-light')
   await jury('Студент: Анна Иванова')
   await page.getByRole('button', { name: 'Продолжить наблюдение' }).first().click()
   await click('Материалы преподавателя')
@@ -755,7 +818,7 @@ try {
       assert(Math.max(...offsets) - Math.min(...offsets) <= 0.5 && offsets.every((x) => Math.abs(x) <= 0.5))
     }
   }
-  for (const key of ['errors', 'external', 'overflow']) assert.deepEqual(report[key], [])
+  for (const key of ['errors', 'httpErrors', 'external', 'overflow']) assert.deepEqual(report[key], [])
   report.maxCollarSpreadPx = Math.max(
     ...Object.values(report.collars).flatMap((list) =>
       [0, 1].map((axis) => {
@@ -769,6 +832,7 @@ try {
     liveThemeSwitches: Object.values(report.screens).flat().length * 2,
     external: report.external.length,
     errors: report.errors.length,
+    httpErrors: report.httpErrors.length,
     horizontalOverflow: report.overflow.length,
   }
   await writeFile(dir + 'report.json', JSON.stringify(report, null, 2) + '\n')

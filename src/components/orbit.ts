@@ -1,36 +1,21 @@
 // The cloud has a fixed topology. Every index has a destination in every
 // life stage, including the soil and spores, so mid-flight reversals are safe.
 const tau = Math.PI * 2
-const pigments = {
-  dark: [
-    '#8A6A4B',
-    '#C39865',
-    '#625040',
-    '#67B87B',
-    '#A4D99B',
-    '#388460',
-    '#EDE4CF',
-    '#E5B254',
-    '#D97845',
-    '#A3AE65',
-    '#E5B254',
-    '#67B87B',
-  ],
-  light: [
-    '#3E2B1A',
-    '#805432',
-    '#624635',
-    '#1E6B42',
-    '#3D6E32',
-    '#14452C',
-    '#9E5218',
-    '#A7540F',
-    '#9E5218',
-    '#3D6E32',
-    '#9E5218',
-    '#2C4836',
-  ],
-}
+export const specimenCount = 3280
+const colors = [
+  '#8A6A4B',
+  '#C39865',
+  '#625040',
+  '#67B87B',
+  '#A4D99B',
+  '#388460',
+  '#EDE4CF',
+  '#E5B254',
+  '#D97845',
+  '#A3AE65',
+  '#E5B254',
+  '#67B87B',
+]
 type Point = { x: number; y: number; z: number; size: number; ink: number }
 export function sculpture(stage: number) {
   let seed = 73
@@ -99,7 +84,7 @@ export function sculpture(stage: number) {
   const height = [0, 0.14, 0.33, 0.595, 0.77, 0.94, 1.125][stage]
   const tiers = [0, 0, 0, 1, 3, 5, 8][stage]
   // Juvenile stages repurpose spare needles as finer humus and moss grains.
-  for (let i = 0; i < 1620; i++) {
+  for (let i = 0; i < 1900; i++) {
     const t = random(),
       theta = random() * tau
     if (i > stage * 240 && stage < 4) {
@@ -141,7 +126,7 @@ export function sculpture(stage: number) {
         2,
         i % 2 ? 3 : 4,
       )
-    } else if (stage === 6 && i >= 1512) {
+    } else if (stage === 6 && i >= 1792) {
       const n = i % 6,
         angle = n * 2.4
       const radius = 0.133 + 0.042 * (n % 3) + Math.sin(theta) * 0.016
@@ -172,7 +157,7 @@ export function sculpture(stage: number) {
         y,
         radius * Math.sin(angle) + offset * Math.cos(angle),
         1.65 + random() * 1.37,
-        u > 0.92 ? 4 : i % 5 < 2 ? 5 : 3,
+        u > 0.9 ? 4 : i % 5 < 2 ? 5 : 3,
       )
     }
   }
@@ -185,9 +170,24 @@ export function sculpture(stage: number) {
       x: radius * Math.cos(angle),
       y,
       z: radius * Math.sin(angle),
-      size: 0.72 + random() * 0.86,
+      size: 0.92 + random() * 0.92,
       ink: 10 + (i % 2),
     })
+  }
+
+  // Two inclined great circles trace the volume even at oblique viewing angles.
+  for (const tilt of [-0.48, 0.72]) {
+    for (let i = 0; i < 85; i++) {
+      const angle = (tau * i) / 85
+      const radial = Math.sin(angle) * 0.97
+      a.push({
+        x: Math.cos(angle) * 0.97,
+        y: radial * Math.sin(tilt),
+        z: radial * Math.cos(tilt),
+        size: i % 5 === 0 ? 1.8 : 1.04,
+        ink: tilt < 0 ? 10 : 11,
+      })
+    }
   }
   return a
 }
@@ -196,11 +196,10 @@ export function mountOrbit(
   canvas: HTMLCanvasElement,
   r: { x: number; y: number },
   off: boolean,
-  light: boolean,
   stage: number,
 ) {
   const ctx = canvas.getContext('2d')!
-  const colors = light ? pigments.light : pigments.dark
+
   // Cache short pigment ramps by index to avoid constructing CSS colors per frame.
   const ramps = colors.flatMap((from) =>
     colors.map((to) =>
@@ -225,6 +224,7 @@ export function mountOrbit(
     h = 0,
     last = 0,
     ambient = 0
+  canvas.dataset.particles = String(target.length)
   const projected = target.map(() => ({ x: 0, y: 0, z: 0, size: 0, ink: 0, color: '' }))
   const order = projected.slice()
   function paint(time: number) {
@@ -258,7 +258,7 @@ export function mountOrbit(
         if (start[i].ink !== dst.ink)
           color = ramps[start[i].ink * colors.length + dst.ink][Math.round(u * 16)]
       } else if (start !== target) Object.assign(p, dst)
-      if (i === 3000) {
+      if (i === specimenCount) {
         cy = Math.cos(yaw + ambient * 2)
         sy = Math.sin(yaw + ambient * 2)
       }
@@ -268,13 +268,13 @@ export function mountOrbit(
         depth = z * cx + p.y * sx
       const scale = size * (1 + 0.083 * depth)
       const q = projected[i]
-      q.x = w * 0.5 + x * scale * (i >= 3000 ? 1.12 : 1)
+      q.x = w * 0.5 + x * scale * (i >= specimenCount ? 1.12 : 1)
       q.y = h * 0.5 + y * scale
       q.z = depth
       q.ink = p.ink
       q.color = color
-      q.size = p.size * (0.97 + 0.19 * depth) * (light ? 1.14 : 1) * Math.max(0.59, size / 293)
-      if (i < 3000) {
+      q.size = p.size * (0.97 + 0.19 * depth) * Math.max(0.59, size / 293)
+      if (i < specimenCount) {
         low = Math.min(low, q.y)
         high = Math.max(high, q.y)
         sum += q.y
@@ -283,18 +283,9 @@ export function mountOrbit(
     if (age === 1) start = target
     order.sort((a, b) => a.z - b.z)
     for (const q of order) {
-      ctx.globalAlpha =
-        q.ink >= 10
-          ? light
-            ? q.ink === 10
-              ? 0.5
-              : 0.55
-            : 0.55 + 0.21 * q.z
-          : light
-            ? 0.89 + 0.07 * q.z
-            : 0.87 + 0.13 * q.z
+      ctx.globalAlpha = q.ink >= 10 ? 0.72 + 0.21 * q.z : 0.89 + 0.11 * q.z
       ctx.fillStyle = q.color
-      if (!light && (q.ink === 8 || q.ink === 7 || q.ink === 4) && q.z > -0.08) {
+      if ((q.ink === 8 || q.ink === 7 || q.ink === 4) && q.z > -0.08) {
         ctx.save()
         ctx.globalAlpha = 0.075
         ctx.beginPath()
@@ -308,7 +299,7 @@ export function mountOrbit(
     }
     canvas.dataset.rotation = r.y.toFixed(5) + ',' + r.x.toFixed(5)
     canvas.dataset.height = (high - low).toFixed(2)
-    canvas.dataset.centroid = (sum / 3000).toFixed(2)
+    canvas.dataset.centroid = (sum / specimenCount).toFixed(2)
     canvas.dataset.progress = age.toFixed(4)
   }
   function tick(time: number) {
