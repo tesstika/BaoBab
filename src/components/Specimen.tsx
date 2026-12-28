@@ -1,8 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { animate } from 'animejs'
 import { asset } from '../assets/speciesAssets'
+import { plates } from '../content/plates'
 import { soils, type Plant, type Settings } from '../domain/platform'
 import { bounce, useReduced } from './motion'
+
+// Keep the collar fixed through the crossfade as well as at rest.
+function previewStyle(id: string, stage: number) {
+  const plate = plates[id]?.[stage]
+  if (!plate || id === 'picea-abies') return
+  const [x, y] = plate.collar
+  return {
+    width: '83%',
+    top: '62%',
+    left: '50%',
+    translate: `-${x}% -${y}%`,
+    transformOrigin: `${x}% ${y}%`,
+  }
+}
 
 export function Specimen({ plant: p, settings }: { plant: Plant; settings: Settings }) {
   const [index, preview] = useState(Math.min(3, p.stages.length - 1))
@@ -42,6 +57,7 @@ export function Specimen({ plant: p, settings }: { plant: Plant; settings: Setti
                 draggable={false}
                 aria-hidden={i !== index}
                 alt={s.title}
+                style={s.image ? undefined : previewStyle(p.speciesId, i + 1)}
                 src={s.image ?? asset(p.speciesId, i + 1)}
               />
             ))}
