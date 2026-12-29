@@ -1,47 +1,107 @@
-# BaoBab — Учебно-интерактивная платформа «Вырасти растение»
+# BaoBab — «Вырасти растение»
 
-Интерактивная образовательная веб-платформа, на которой студенты изучают биологию и географию растений через поэтапное выращивание, наблюдение за биологическими процессами, образовательные мини-игры и реагирование на внешние события.
+A Russian-language botany lab where students grow a tree, study its anatomy and respond to environmental threats while teachers follow each experiment.
 
-## Структура репозитория
+![React 19](https://img.shields.io/badge/React_19-205742?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-205742?style=flat-square)
+![Vite](https://img.shields.io/badge/Vite-205742?style=flat-square)
+![Canvas 2D](https://img.shields.io/badge/Canvas_2D-905623?style=flat-square)
+![D3-geo](https://img.shields.io/badge/D3--geo-905623?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-344740?style=flat-square)
+![SQLite / PostgreSQL](https://img.shields.io/badge/SQLite_%2F_PostgreSQL-344740?style=flat-square)
+![Vitest](https://img.shields.io/badge/Vitest-526952?style=flat-square)
+![Playwright](https://img.shields.io/badge/Playwright-526952?style=flat-square)
 
-- `docs/` — требования, архитектурные и художественные решения, исследовательские отчёты, чекпоинты проекта.
-  - `docs/requirements.md` — структурированные требования, критерии приёмки и открытые вопросы клиентам.
-  - `docs/research/` — техническое исследование, сравнение подходов к визуализации роста растений и референс-аудит.
-  - `docs/decisions/` — журнал зафиксированных архитектурных и художественных решений (ADR).
-  - `docs/checkpoint.md` — текущий статус, лучшая версия, отклонённые идеи и следующий шаг.
-- `experiments/` — изолированные обратимые технические прототипы (отдельно от продакшн-кода).
-- Оригинальные материалы клиента хранятся только локально и исключены из Git через `.gitignore`.
+<img src="docs/media/hero-orbit-themes.webp" width="100%" alt="A rotating spruce dissolves into a seed and grows again as the landing page switches from dark to light and reveals four species.">
 
-## Сервер
+The opening spruce is a **3,800-particle** sculpture. Each particle has a destination in all six stages, so you can rotate the tree or change stages mid-morph. [Canvas renderer](src/components/orbit.ts) · [Run locally](#quick-start) · [Benchmarks](#engineering-benchmarks)
 
-См. [развёртывание, PostgreSQL и справочник API](docs/deploy.md). Для совместной работы используйте серверный режим. При отсутствии API приложение открывает локальное хранилище.
+## Inside the lab
 
-## Локальный показ
+### Choose a habitat
 
-Установите зависимости командой `npm ci` и подготовьте Chromium командой `npx playwright install chromium` до отключения интернета. Для показа на подготовленном ноутбуке запустите `npm run demo` (команда собирает демоверсию с включённым режимом жюри в `tmp/demo/`) и откройте `http://127.0.0.1:4173`. Локальный сервер обслуживает готовую папку `dist/` и поддерживает прямые ссылки на экраны. Используйте один адрес и профиль браузера, поскольку данные привязаны к источнику страницы.
+- Explore the native ranges of spruce, baobab, coast redwood and coffee. D3-geo draws the map from bundled data and zooms **2.4×** into the baobab and redwood ranges.
+- Tilt the plant card and preview each growth stage. For a nursery-grown baobab, switching from sand to hydroponics cuts the response window from **99 to 76.5 seconds** and increases the health penalty from 8 to 12 points.
+- [Substrate masks](src/content/soilMasks.ts) keep the watercolor roots visible beneath the waterline of a hydroponic tank or among grains of mineral perlite.
 
-1. Войдите за Анну через «Демо-аккаунты для показа». Общий пароль предустановленных аккаунтов — `baobab`.
-2. Нажмите на маркер ели, выберите условия и начните наблюдение. Новая запись появляется первой в «Моих растениях».
-3. В «Режиме жюри» перейдите на этап 4 и запустите град. Для показа восстановления выберите неверный ответ, затем верный и примените удобрение. На этапах 5 и 6 доступны последовательность и кроссворд.
-4. Переключитесь на преподавателя. Измените здоровье Анны и сохраните. Во втором редакторе добавьте материал к этапу 4, затем сохраните карточку. Вернитесь за Анну и проверьте вкладку материалов.
-5. «Сбросить демо-сценарий» удаляет локальные изменения, включая зарегистрированные аккаунты, и восстанавливает исходный набор.
+<img src="docs/media/catalog-map-substrates.webp" width="100%" alt="The map moves from California to Africa. A baobab grows in a tilting display case, then its root block changes from sand to a hydroponic tank and perlite.">
 
-Демонстрационные роли доступны ведущему с любого экрана. Используйте только учебные данные. Хранилище `baobab:platform:v1` в localStorage ограничено квотой браузера. Изображения до 750 КБ сохраняются локально. Адреса внешних материалов показаны текстом. Для обычного сайта режим жюри по умолчанию скрыт. Чтобы включить его, установите `SITE_DEMO=true` в `.env` и перезапустите сервер либо пересоберите статический сайт. На сервере режим жюри работает отдельно от реальных аккаунтов.
+### Inspect a growing specimen
 
-В виртуальном режиме интервал появления события и базовое время ответа составляют 90 секунд, в реальном — сутки. Место и субстрат в обоих режимах меняют время ответа, потерю здоровья, восстановление и тип угрозы. Учебная модель чередует четыре автоматических события в порядке «риск субстрата, риск места, риск субстрата, угроза этапа». У родного грунта риск совпадает с риском места. Реалистичный уход добавляет пять единиц к штрафу. Повторное прохождение этапа доступно как тренировка без награды. При нуле здоровья можно продолжать обучение и восстановиться. Наблюдение сохраняет версию и порядок этапов на момент посадки. Для совпадающих идентификаторов применяются актуальные уроки и материалы.
+- Compare **18 botanical plates** across four species. The renderer aligns each root collar and animates the crown independently, so hail bends the spruce while the soil stays still.
+- Open the Botanical Inspector, focus on a shoot at **2.6×** and sweep the **2.5×** loupe across individual needles. A timed threat keeps running while you revisit earlier stages.
 
-Каждый из 18 этапов имеет отдельную ботаническую иллюстрацию. Центр места посева и корневая шейка регистрируются на 50% ширины и 62% высоты. Для родной почвы используется исходная акварель. В остальных случаях маска из `src/content/soilMasks.ts` ограничивает окраску и фактуру поверхностью и стенками блока. При замене рисунка проверьте маску и координаты в `src/content/plates.ts`. Пропорции рисунка 3 к 4.
+<img src="docs/media/watch-growth-inspector.webp" width="100%" alt="A spruce germinates and grows through four stages. Hail hits the sapling before the inspector magnifies a side shoot and its needles.">
 
-Во время угрозы можно открыть любой доступный этап. Обратный отсчёт продолжается на исходном этапе, а кнопка с таймером возвращает к заданию. Номер просматриваемого этапа хранится отдельно от активного задания.
+### Solve a lesson and follow the class
 
-## Проверка
+- Five activities cover quizzes, matching, grouping, sequencing and crosswords. Typing an answer updates intersecting cells, and students can replay completed tasks without earning a second reward.
+- In Teacher Studio, switch between **БИО-101** and **БИО-102**, inspect a student's progress, edit a species and attach materials to a specific growth stage.
+- In server mode, [server-sent events](src/services/storage/teacherUpdates.ts) tell the studio when to refresh. Student records travel through a separate authenticated request.
 
-После сборки запустите `npm run verify:mobile` для проверки HTTP в локальной сети. Chromium открывает сборку с локального сервера под адресом `http://192.168.1.70:4173` с отключённым `randomUUID`. Скрипт проверяет обе темы, все 18 иллюстраций, прокрутку на сенсорном экране и работу без доступа к хранилищу и Canvas. Снимки и отчёт сохраняются в `tmp/mobile-compat/`. Если браузер блокирует хранилище или исчерпана квота, изменения доступны до перезагрузки вкладки.
+<img src="docs/media/minigames-teacher.webp" width="100%" alt="A student solves a Russian crossword. The teacher switches groups, reviews plant health and opens the species and lesson material editors.">
 
-Для проверки списков запустите `npm run verify:dropdowns` после сборки. Тест использует Chromium и дополнительно Camoufox, если переменная `CAMOUFOX` содержит путь к его исполняемому файлу. В `CAMOUFOX_DRIVER` можно указать URL модуля совместимой версии Playwright. По умолчанию тест работает на 127.0.0.1. Чтобы проверить HTTP по локальной сети, задайте в `BAOBAB_HOST` IP-адрес этого компьютера. Результаты сохраняются в `tmp/mobile-round2/dropdowns.json`.
+## Engineering benchmarks
 
-С теми же настройками `npm run verify:premade` проверяет показ частиц, управление наклоном, переходы по этапам готовой ели Анны и подписи среды в инспекторе. Результаты сохраняются в `tmp/mobile-round3/`. Для проверки всех 18 иллюстраций с гидропоникой задайте `BAOBAB_SOIL=3` и запустите `node scripts/verify-species-stages.mjs`.
+| Check | Result | Evidence |
+| --- | ---: | --- |
+| Vitest suite | **68/68 passed** | `npm test` across 9 test files |
+| Peak server RSS | **78.6 MiB** | Local SQLite [full-stack run](scripts/verify-fullstack.mjs), sampled every 100 ms |
+| Maximum vertical spread of the root collar | **< 0.025 px** | [18 plates](verification/species-stages/report.json) at 390, 768 and 1440 px in both themes |
+| Stem seam against the uncut illustration | **ΔRGB = 0** | [27 comparisons](verification/species-stages/report.json) across daylight, hail and damage states |
+| External runtime requests | **0** | [Offline browser run](verification/species-stages/report.json) |
+| App animation frames with reduced motion | **0** | [Instrumented Chromium checks](scripts/verify-species-stages.mjs) |
+| Known dependency vulnerabilities | **0** | `npm audit` on the committed lockfile |
 
-Последовательно запустите `npm test`, `npx tsc --noEmit`, `npm run build` и `npm run verify`. Последняя команда запускает Chromium на локальной сборке, блокирует внешние запросы и записывает снимки и отчёт в `verification/m4/`. Поле commit указывает на проверенную ревизию приложения. Снимки и отчёт фиксируются следующим коммитом.
+## Architecture
 
-Проверка движения измеряет интервалы между вызовами отрисовки Canvas в Chromium и сравнивает три кадра града. Координаты корневой шейки измеряются на неподвижном слое почвы. Для ели изгиб ствола начинается выше мха. В режиме сокращённого движения проверка отдельно считает кадры приложения в состоянии покоя на лэндинге и во время града. Показатели зависят от компьютера и нагрузки.
+The browser and server share the same TypeScript rules for grading, timed events and plant health. A check of `/api/health` at startup selects shared server storage or a browser-local archive. The two stores stay separate.
+
+| Module | Responsibility |
+| --- | --- |
+| [`src/domain/`](src/domain/) | Simulation, growing conditions, stage progression and answer evaluation |
+| [`src/content/`](src/content/) | Species, lessons, anatomical notes, plate coordinates and soil masks |
+| [`src/components/`](src/components/) | Canvas particles and weather, map projection, layered illustrations and the inspector |
+| [`src/services/storage/`](src/services/storage/) | Cookie-authenticated `/api` requests, teacher updates and a `localStorage` fallback |
+| [`server/`](server/) | Express API, bcryptjs password hashes and JWTs in HttpOnly cookies. `DB_CLIENT` selects SQLite (`node:sqlite`) or PostgreSQL (`pg`) in `.env`. |
+
+[File uploads](server/files.ts) pass a MIME allowlist, extension and content checks. A SHA-256 digest identifies each file at `/api/files/<hash>`, so identical uploads share one stored object.
+
+## Quick start
+
+Use **Node.js 26** and npm. Run these commands from the repository root. Skip the copy step if you already have a `.env` file.
+
+### Full stack
+
+```sh
+cp .env.example .env
+npm ci
+npm run build && npm run build:server && npm run start:server
+```
+
+Open [localhost:3001](http://localhost:3001). The default SQLite setup seeds a fresh database with student `anna@baobab.edu` and teacher `teacher@baobab.edu`. Both use the local demo password `baobab`. Use separate browser profiles to try both roles together.
+
+Set `SITE_DEMO=true` in `.env` and restart the server to show **Режим жюри**. This mode lets you jump between stages, trigger hail and switch roles in a local archive. Exit to resume the server session.
+
+### Standalone demo
+
+After `npm ci`, run the preview without a backend or an internet connection.
+
+```sh
+npm run demo
+```
+
+Open [127.0.0.1:4173](http://127.0.0.1:4173) and select **Открыть демо** to start with a spruce sapling. The preview builds into `tmp/demo/` and keeps progress in the current browser profile.
+
+### Verification
+
+Run after building the client and server. Install Chromium while online.
+
+```sh
+npm test
+npx tsc --noEmit
+npx playwright install chromium
+npm run verify:fullstack
+```
+
+Before deploying, disable demo seeding and configure the production secrets. See [docs/deploy.md](docs/deploy.md) for the Russian VPS deployment guide, PostgreSQL setup and API reference.
