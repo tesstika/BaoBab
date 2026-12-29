@@ -1,12 +1,12 @@
 import { createRoot } from 'react-dom/client'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
-import { LocalRepository, guard, type App } from '../services/storage'
+import * as api from '../services/storage/apiRepository'
+import { LocalRepository, guard, type Database, type App } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
 import { Icon } from '../components/Icon'
 import { Landing } from '../pages/Landing'
 import { useReduced, depth, bounce, followActive } from '../components/motion'
 import { animate, stagger } from 'animejs'
-import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
 import { Brand, ThemeSwitch, themeKey, useTheme } from '../components/Brand'
@@ -19,6 +19,7 @@ import './studio.css'
 import './teacher.css'
 import './choice.css'
 import './conditions.css'
+const Auth = lazy(() => import('../pages/Entry').then(({ Auth }) => ({ default: Auth })))
 const Teacher = lazy(() => import('../pages/Teacher'))
 const repo = new LocalRepository()
 
@@ -58,8 +59,44 @@ class ErrorBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
-function Platform() {
-  const [db, set] = useState(() => repo.load()),
+const juryKey = 'baobab:jury'
+function isJury() {
+  try {
+    return sessionStorage.getItem(juryKey) === '1'
+  } catch {
+    return false
+  }
+}
+function Bootstrap() {
+  const [initial, ready] = useState<Database | null>()
+  const [error, failed] = useState(false)
+  useEffect(() => {
+    if (isJury()) ready(null)
+    else
+      api
+        .connect()
+        .then((db) => ready(db ?? null))
+        .catch(() => failed(true))
+  }, [])
+  if (error)
+    return (
+      <main className="wrap room">
+        <p>Ошибка загрузки данных сервера.</p>
+        <button onClick={() => location.reload()}>Повторить</button>
+        <button onClick={() => readyLocal()}>Открыть локальную версию</button>
+      </main>
+    )
+  function readyLocal() {
+    failed(false)
+    ready(null)
+  }
+  if (initial === undefined) return null
+  return <Platform initial={initial} />
+}
+function Platform({ initial }: { initial: Database | null }) {
+  const [online, setOnline] = useState(!!initial)
+  const busy = useRef(false)
+  const [db, set] = useState(() => initial ?? repo.load()),
     [url, route] = useState(location.pathname)
   const off = useReduced()
   const theme = useTheme()
@@ -72,7 +109,8 @@ function Platform() {
   const book = page === 'watch' ? db.books.find((b) => b.id === id && b.owner === user?.id) : undefined
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-        if (!repo.temporary && (event.key === repo.key || event.key === null)) set(() => repo.load())
+        if (!online && !repo.temporary && (event.key === repo.key || event.key === null))
+          set(() => repo.load())
       },
       back = () => route(location.pathname)
     window.addEventListener('storage', sync)
@@ -81,7 +119,7 @@ function Platform() {
       window.removeEventListener('storage', sync)
       window.removeEventListener('popstate', back)
     }
-  }, [])
+  }, [online])
   useEffect(() => {
     if (path !== url) {
       history.replaceState(null, '', path)
@@ -140,29 +178,67 @@ function Platform() {
     history.pushState(null, '', to)
     route(to)
   }
-  const save: App['save'] = (patch, to) => {
-    const next = { ...db, ...patch }
+  function enterJury() {
     try {
-      repo.save(next)
+      sessionStorage.setItem(juryKey, '1')
     } catch {
-      alert('Не удалось сохранить изменения. Проверьте свободное место в браузере.')
-      return false
+      /* In-memory demo */
     }
-    set(next)
-    if (to) go(to)
-    return true
+    setOnline(false)
   }
-  function update(b: RecordBook, to?: string) {
-    return save({ books: db.books.map((old) => (old.id === b.id ? b : old)) }, to)
+  const authenticate: App['authenticate'] = async (register, fields) => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      const next = await api.authenticate(register, fields)
+      set(next)
+      go(next.users[0].role === 'teacher' ? '/teacher' : '/catalog')
+    } finally {
+      busy.current = false
+    }
   }
-  const app: App = { db, user: user!, go, save, update }
+  const save: App['save'] = async (patch, to, action) => {
+    if (busy.current) return false
+    try {
+      busy.current = true
+      let next = { ...db, ...patch }
+      if (online && patch.session) {
+        next = { ...repo.load(), session: patch.session }
+        repo.save(next)
+        enterJury()
+      } else if (online) {
+        if (action?.action !== 'draft') next = await api.persist(db, patch, action)
+      } else {
+        repo.save(next)
+        if ('session' in patch && !patch.session && isJury()) {
+          sessionStorage.removeItem(juryKey)
+          location.replace('/')
+          return true
+        }
+      }
+      set(next)
+      if (to) go(to)
+      return true
+    } catch (e) {
+      alert(
+        online && e instanceof Error
+          ? e.message
+          : 'Не удалось сохранить изменения. Проверьте свободное место в браузере.',
+      )
+      return false
+    } finally {
+      busy.current = false
+    }
+  }
+  const update: App['update'] = (b, action) =>
+    save({ books: db.books.map((old) => (old.id === b.id ? b : old)) }, undefined, action)
+  const app: App = { db, user: user!, go, save, update, online, authenticate }
   function present(b: RecordBook) {
     update(b)
     drawer.current?.close()
     window.scrollTo(0, 0)
   }
   const role = (session: string, to: string) => save({ session }, to)
-  const anna = db.books.find((b) => b.owner === 'anna' && b.speciesId === 'picea-abies')!
   return (
     <>
       <header>
@@ -207,16 +283,18 @@ function Platform() {
           </button>
         </div>
       </header>
-      {repo.temporary && (
+      {!online && repo.temporary && (
         <p className="wrap" role="status">
           Хранилище недоступно. Изменения сохранятся только до перезагрузки страницы.
         </p>
       )}
-      <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id}>
+      <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id + online}>
         {!page ? (
           <Landing {...app} theme={theme} showJury={() => drawer.current?.showModal()} />
         ) : page === 'auth' ? (
-          <Auth {...app} />
+          <Suspense fallback={<p role="status">Открываем форму…</p>}>
+            <Auth {...app} />
+          </Suspense>
         ) : page === 'teacher' ? (
           <Suspense fallback={<p role="status">Открываем кабинет…</p>}>
             <Teacher {...app} />
@@ -237,15 +315,23 @@ function Platform() {
         </button>
         <div className="eyebrow">BaoBab</div>
         <h2>Режим жюри</h2>
+        {(online || isJury()) && (
+          <p>
+            Демонстрационные данные хранятся в браузере. При выходе из режима жюри восстановится серверная
+            сессия.
+          </p>
+        )}
         <div className="stack">
           <button onClick={() => role('anna', '/my-plants')}>Студент: Анна Иванова</button>
           <button onClick={() => role('teacher', '/teacher')}>Преподаватель: Елена Соколова</button>
           <div className="eyebrow">Навигация</div>
           <button onClick={() => go('/')}>Лэндинг</button>
-          <button onClick={() => role(user?.id ?? 'anna', '/catalog')}>Каталог и карта</button>
-          <button onClick={() => role('anna', '/watch/' + anna.id)}>Наблюдение: Ель</button>
+          <button onClick={() => role(online ? 'anna' : (user?.id ?? 'anna'), '/catalog')}>
+            Каталог и карта
+          </button>
+          <button onClick={() => role('anna', '/watch/anna-spruce')}>Наблюдение: Ель</button>
           <button onClick={() => role('teacher', '/teacher')}>Кабинет преподавателя</button>
-          {book && (
+          {book && !online && (
             <>
               <div className="eyebrow">Перейти на этап</div>
               <div className="row">
@@ -274,9 +360,14 @@ function Platform() {
               </button>
             </>
           )}
+          {!online && isJury() && (
+            <button onClick={() => save({ session: undefined }, '/')}>Выйти из режима жюри</button>
+          )}
           <button
             className="reset"
             onClick={() => {
+              if (busy.current) return
+              if (online) enterJury()
               set(repo.reset())
               go('/')
             }}
@@ -290,6 +381,6 @@ function Platform() {
 }
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>
-    <Platform />
+    <Bootstrap />
   </ErrorBoundary>,
 )

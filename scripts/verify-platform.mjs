@@ -800,6 +800,7 @@ async function run(width, theme) {
     await label('Имя и фамилия').fill('Новый студент')
     await label('Электронная почта').fill('user@example.test')
     await label('Пароль').fill('plant-demo')
+    await page.locator('[name=consent]').check()
     await click('Зарегистрироваться')
     await page.waitForURL(url + 'catalog')
     await click('Выйти')

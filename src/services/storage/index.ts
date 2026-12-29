@@ -114,9 +114,15 @@ export class LocalRepository implements PlatformRepository {
   }
 }
 export type App = {
+  online: boolean
+  authenticate: (register: boolean, fields: object) => Promise<void>
   db: Database
   user: User
   go: (path: string) => void
-  save: (update: Partial<Database>, path?: string) => boolean
-  update: (book: RecordBook, path?: string) => boolean
+  save: (
+    update: Partial<Database>,
+    path?: string,
+    action?: import('./apiRepository').Action,
+  ) => Promise<boolean>
+  update: (book: RecordBook, action?: import('./apiRepository').Action) => Promise<boolean>
 }

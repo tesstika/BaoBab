@@ -2,7 +2,19 @@ import { Choice } from '../components/Choice'
 import { useState } from 'react'
 import { createId } from '../domain/id'
 import { groups, demos, passwordHash, type App } from '../services/storage'
-export function Auth({ db, save }: App) {
+export function Auth({ db, save, online, authenticate }: App) {
+  const [pending, wait] = useState(false)
+  const [role, choose] = useState('student')
+  async function submit(data: object) {
+    wait(true)
+    try {
+      await authenticate(register, data)
+    } catch (e) {
+      set(e instanceof Error ? e.message : 'Не удалось войти.')
+    } finally {
+      wait(false)
+    }
+  }
   const [register, toggle] = useState(false),
     [error, set] = useState('')
   function login(id: string) {
@@ -11,7 +23,7 @@ export function Auth({ db, save }: App) {
   return (
     <div className="auth folio">
       <div className="tabs">
-        {['Вход', 'Регистрация студента'].map((t, i) => (
+        {['Вход', online ? 'Регистрация' : 'Регистрация студента'].map((t, i) => (
           <button
             aria-pressed={register === !!i}
             key={t}
@@ -29,9 +41,23 @@ export function Auth({ db, save }: App) {
         onSubmit={async (e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget),
-            field = (k: string) => String(form.get(k)).trim()
+            field = (k: string) => String(form.get(k) ?? '').trim()
           const email = field('email').toLowerCase(),
             password = String(form.get('password'))
+          if (online)
+            return submit({
+              email,
+              password,
+              ...(register
+                ? {
+                    name: field('name'),
+                    role,
+                    group: role === 'student' ? field('group') : '',
+                    inviteCode: field('inviteCode'),
+                    consentAccepted: form.has('consent'),
+                  }
+                : {}),
+            })
           const u = db.users.find((u) => u.email === email)
           if (register) {
             if (u) return set('Этот адрес уже зарегистрирован.')
@@ -66,20 +92,46 @@ export function Auth({ db, save }: App) {
               Имя и фамилия
               <input required name="name" />
             </label>
-            <Choice label="Группа" name="group" options={groups.map((g) => [g, g])} />
+            {online && (
+              <Choice
+                label="Роль"
+                options={[
+                  ['student', 'Студент'],
+                  ['teacher', 'Преподаватель'],
+                ]}
+                value={role}
+                onChange={choose}
+              />
+            )}
+            {role === 'teacher' ? (
+              <label>
+                Код преподавателя (если требуется)
+                <input name="inviteCode" type="password" />
+              </label>
+            ) : (
+              <Choice label="Группа" name="group" options={groups.map((g) => [g, g])} />
+            )}
           </>
         )}
         <label>
-          Электронная почта
-          <input type="email" name="email" required />
+          {online ? 'Электронная почта или логин' : 'Электронная почта'}
+          <input type={online ? 'text' : 'email'} name="email" required />
         </label>
         <label>
           Пароль
           <input required minLength={6} name="password" type="password" />
         </label>
+        {register && (
+          <label className="consent">
+            <input type="checkbox" name="consent" required />
+            Согласен на обработку персональных данных в учебных целях (152-ФЗ)
+          </label>
+        )}
         {error && <strong role="alert">{error}</strong>}
-        <button className="primary">{register ? 'Зарегистрироваться' : 'Войти'}</button>
-        {!register && (
+        <button className="primary" disabled={pending}>
+          {register ? 'Зарегистрироваться' : 'Войти'}
+        </button>
+        {!register && !online && (
           <>
             <div className="eyebrow">Демо-аккаунты для показа</div>
             {demos.map((u) => (

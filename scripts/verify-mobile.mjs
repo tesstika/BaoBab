@@ -178,6 +178,7 @@ async function check(viewport, theme, restriction) {
       await click('Начать работу')
       await click('Регистрация студента')
       await page.getByLabel('Имя и фамилия').fill('Новый студент')
+      await page.locator('[name=consent]').check()
       for (const action of ['Зарегистрироваться', 'Войти']) {
         if (action === 'Войти') {
           await click('Выйти')
