@@ -10,8 +10,9 @@ export function Conditions({
   speciesId: string
   lesson: Lesson
 }) {
-  const c = conditions({ ...settings, speciesId })
-  const time = responseMs(settings)
+  const site = { ...settings, speciesId }
+  const c = conditions(site)
+  const time = responseMs(site)
   const reactionTime =
     settings.timeMode === 'real'
       ? (time / 3600000).toLocaleString('ru') + ' ч'
@@ -29,7 +30,7 @@ export function Conditions({
         </div>
         <div>
           <dt>Ошибка / срок</dt>
-          <dd>−{cost(settings, lesson)} ОЗ</dd>
+          <dd>−{cost(site, lesson)} ОЗ</dd>
         </div>
         <div>
           <dt>Удобрение</dt>

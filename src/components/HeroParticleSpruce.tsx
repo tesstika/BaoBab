@@ -18,6 +18,16 @@ export function HeroParticleSpruce() {
   const [stage, set] = useState(6)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = useState(false)
+  const [toolsOpen, showTools] = useState(false)
+  const tools = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!toolsOpen) return
+    function dismiss(e: PointerEvent) {
+      if (!tools.current?.contains(e.target as Node)) showTools(false)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [toolsOpen])
   const off = useReduced()
   const sculpture = useRef<ReturnType<typeof mountOrbit>>(null)
   const rotation = useRef({ x: -0.22, y: 0 })
@@ -128,16 +138,41 @@ export function HeroParticleSpruce() {
         )}
       </button>
       {!fallback && (
-        <div className="tilt" role="group" aria-label="Наклон модели">
-          <button aria-label="Наклонить вверх" onClick={() => tilt(0.32)}>
-            ↑
+        <div
+          className="tilt"
+          ref={tools}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              showTools(false)
+              tools.current?.querySelector('button')?.focus()
+            }
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) showTools(false)
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Наклон модели"
+            aria-expanded={toolsOpen}
+            aria-controls="tilt-controls"
+            onClick={() => showTools(!toolsOpen)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M21 19H4L19 4M13 19a9 9 0 0 0-2.6-6.4" />
+            </svg>
           </button>
-          <button aria-label="Сбросить наклон" onClick={() => tilt(0)}>
-            ↺
-          </button>
-          <button aria-label="Наклонить вниз" onClick={() => tilt(-0.32)}>
-            ↓
-          </button>
+          <div id="tilt-controls" role="group" aria-label="Управление наклоном" inert={!toolsOpen}>
+            <button aria-label="Наклонить вверх" onClick={() => tilt(0.32)}>
+              ↑
+            </button>
+            <button aria-label="Сбросить наклон" onClick={() => tilt(0)}>
+              ↺
+            </button>
+            <button aria-label="Наклонить вниз" onClick={() => tilt(-0.32)}>
+              ↓
+            </button>
+          </div>
         </div>
       )}
       <div className="stage-rail" role="group" aria-label="Стадии роста">

@@ -194,21 +194,44 @@ export function sculpture(stage: number) {
   return a
 }
 
-// Out-of-range globalAlpha writes leave the previous particle's alpha in effect.
+// Bake a raised cosine with a transparent rim. Its half-intensity core is
+// about 40% of the stamp width, even for the smallest grains in the ring.
+function makeStamp(color: string) {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 24
+  const brush = context2D(tile)
+  if (!brush) return null
+  const falloff = brush.createRadialGradient(12, 12, 0, 12, 12, 12)
+  for (let i = 0; i <= 16; i++) {
+    const r = i / 16
+    const intensity = ((1 + Math.cos(Math.PI * r)) / 2) ** 1.65
+    falloff.addColorStop(
+      r,
+      color +
+        Math.round(255 * intensity)
+          .toString(16)
+          .padStart(2, '0'),
+    )
+  }
+  brush.fillStyle = falloff
+  brush.fillRect(0, 0, 24, 24)
+  return tile
+}
+
 export function pigment(depth: number, radius: number, halo: number, ring: boolean) {
   const front = Math.max(0, Math.min(1, (depth + 0.38) / 0.6))
   return {
     alpha: Math.min(1, Math.max(0, ring ? 0.72 + 0.21 * depth : 0.87 + 0.11 * depth)),
-    radius: Math.hypot(0.65, radius * (0.97 + 0.19 * depth)),
+    radius: Math.hypot(2.4, radius * (1.6 + 0.28 * depth)),
     glow: 0.075 * halo * front * front * (3 - 2 * front),
   }
 }
 
 function cloud(stage: number) {
   return sculpture(stage).map((p) => {
-    const color = colors[p.ink]
-    const [red, green, blue] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
-    return { ...p, red, green, blue, glow: [4, 7, 8].includes(p.ink) ? 1 : 0 }
+    const weights = new Float32Array(colors.length)
+    weights[p.ink] = 1
+    return { ...p, weights, glow: [4, 7, 8].includes(p.ink) ? 1 : 0 }
   })
 }
 
@@ -221,6 +244,12 @@ export function mountOrbit(
   const context = context2D(canvas)
   if (!context) return null
   const ctx = context
+  const stamps: HTMLCanvasElement[] = []
+  for (const color of colors) {
+    const stamp = makeStamp(color)
+    if (!stamp) return null
+    stamps.push(stamp)
+  }
 
   let target = cloud(stage),
     start = target,
@@ -251,7 +280,6 @@ export function mountOrbit(
     for (let i = 0; i < current.length; i++) {
       const p = current[i],
         dst = target[i]
-      let color = colors[dst.ink]
       if (age < 1) {
         const t = Math.min(1, Math.max(0, age * 1.26 - (0.26 * ((i * 47) % 113)) / 112))
         const u = t * t * (3 - 2 * t),
@@ -263,12 +291,9 @@ export function mountOrbit(
         p.y = start[i].y + (dst.y - start[i].y) * u - 0.085 * Math.sin(Math.PI * t)
         p.size = start[i].size + (dst.size - start[i].size) * u
         p.glow = start[i].glow + (dst.glow - start[i].glow) * u
-        if (start[i].red !== dst.red || start[i].green !== dst.green || start[i].blue !== dst.blue) {
-          p.red = start[i].red + (dst.red - start[i].red) * u
-          p.green = start[i].green + (dst.green - start[i].green) * u
-          p.blue = start[i].blue + (dst.blue - start[i].blue) * u
-          color = 'rgb(' + Math.round(p.red) + ',' + Math.round(p.green) + ',' + Math.round(p.blue) + ')'
-        }
+        // Keep the blended palette when a second morph interrupts this one.
+        for (let j = 0; j < stamps.length; j++)
+          p.weights[j] = start[i].weights[j] * (1 - u) + dst.weights[j] * u
       } else if (start !== target) Object.assign(p, dst)
       if (i === specimenCount) {
         cy = Math.cos(yaw + ambient * 2)
@@ -292,17 +317,18 @@ export function mountOrbit(
         p.glow,
         i >= specimenCount,
       )
-      ctx.fillStyle = color
-      if (glow > 0) {
-        ctx.globalAlpha = glow
-        ctx.beginPath()
-        ctx.arc(px, py, radius * 2.7, 0, tau)
-        ctx.fill()
+      const diameter = radius * 2
+      const opacity = Math.min(1, alpha + glow)
+      if (age === 1) {
+        ctx.globalAlpha = opacity
+        ctx.drawImage(stamps[p.ink], px - radius, py - radius, diameter, diameter)
+      } else {
+        for (let j = 0; j < stamps.length; j++) {
+          if (!p.weights[j]) continue
+          ctx.globalAlpha = opacity * p.weights[j]
+          ctx.drawImage(stamps[j], px - radius, py - radius, diameter, diameter)
+        }
       }
-      ctx.globalAlpha = alpha
-      ctx.beginPath()
-      ctx.arc(px, py, radius, 0, tau)
-      ctx.fill()
     }
     if (age === 1) start = target
     canvas.dataset.rotation = r.y.toFixed(5) + ',' + r.x.toFixed(5)
@@ -324,6 +350,7 @@ export function mountOrbit(
     canvas.width = w * dpr
     canvas.height = h * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.imageSmoothingEnabled = true
     paint(performance.now())
   }
   function sync() {
@@ -341,7 +368,7 @@ export function mountOrbit(
   resize()
   return {
     morph(n: number) {
-      start = current.map((p) => ({ ...p }))
+      start = current.map((p) => ({ ...p, weights: p.weights.slice() }))
       target = cloud(n)
       begin = off ? -Infinity : performance.now()
       paint(performance.now())

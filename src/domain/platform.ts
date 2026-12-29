@@ -68,6 +68,7 @@ export interface RecordBook extends VersionedContent, Settings {
   owner: string
   stages: Lesson[]
   stageId: string
+  viewedStageId?: string
   unlocked: string[]
   progressVersion?: 2
   autoEvents?: number
@@ -80,12 +81,7 @@ export interface RecordBook extends VersionedContent, Settings {
   notice: string
   history: { stageId: string; outcome: string; at: number }[]
 }
-export const soils = (p: Plant) => [
-  p.soil,
-  'Торфяная смесь',
-  'Минерально-перлитный субстрат',
-  'Гидропонный модуль',
-]
+export { soils } from './conditions'
 export function observe(p: Plant, owner: string, settings: Settings, id = createId()): RecordBook {
   const stageId = p.stages[0].stageId
   return {
@@ -143,6 +139,7 @@ export function jump(r: RecordBook, id: string): RecordBook {
   return {
     ...r,
     stageId: id,
+    viewedStageId: undefined,
     done: completedThrough(r, i),
     event: undefined,
     due: Date.now() + interval(r),
@@ -150,10 +147,16 @@ export function jump(r: RecordBook, id: string): RecordBook {
     unlocked: Array.from(new Set([...r.unlocked, ...r.stages.slice(0, i + 1).map((s) => s.stageId)])),
   }
 }
-// Ordinary navigation must never reopen a stage locked by a teacher.
+// The task keeps its own deadline while a student inspects another plate.
+// A teacher can revoke access to the preview in another tab.
+export function viewedStage(r: RecordBook) {
+  return r.viewedStageId && r.unlocked.includes(r.viewedStageId) ? r.viewedStageId : r.stageId
+}
 export function visit(r: RecordBook, id: string): RecordBook {
-  if (r.event || !r.unlocked.includes(id)) return r
-  return { ...r, stageId: id, due: Date.now() + interval(r), notice: '' }
+  if (!r.unlocked.includes(id)) return r
+  if (id === r.stageId) return { ...r, viewedStageId: undefined }
+  if (r.event || r.done.includes(id)) return { ...r, viewedStageId: id }
+  return { ...r, stageId: id, viewedStageId: undefined, due: Date.now() + interval(r), notice: '' }
 }
 export function evaluate(game: Game, values: string[]) {
   return (
@@ -194,6 +197,7 @@ export function finish(
   }
 }
 export function tick(r: RecordBook, s: Lesson, now: number) {
+  if (s.stageId !== r.stageId) return r
   if (r.event) return now >= r.event.deadline ? finish(r, s, 'expired', now) : r
   if (now < r.due || r.done.includes(s.stageId)) return r
   // A repeatable four-event rotation keeps the lesson and both environmental risks in play.

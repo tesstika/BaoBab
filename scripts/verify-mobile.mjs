@@ -121,7 +121,11 @@ async function check(viewport, theme, restriction) {
       assert(Math.abs(run.drag[0] - yaw) > 0.3 && Math.abs(run.drag[1] - pitch) > 0.3)
       assert(run.drag[1] >= -1.17 && run.drag[1] <= 0.39)
       assert.equal(await page.evaluate(() => scrollY), before)
+      const tools = page.getByRole('button', { name: 'Наклон модели' })
+      assert.equal(await tools.getAttribute('aria-expanded'), 'false')
+      await tools.tap()
       await page.getByLabel('Сбросить наклон').tap()
+      await tools.tap()
       await page.waitForTimeout(350)
       assert.deepEqual(await angles(), [0, -0.22])
       for (let i = 0; i <= 8; i++) {

@@ -9,6 +9,7 @@ import { animate, stagger } from 'animejs'
 import { bounce, trace, useReduced } from './motion'
 
 import { plates } from '../content/plates'
+import { SoilCutaway } from './SoilCutaway'
 
 const Inspector = lazy(() => import('./Inspector'))
 
@@ -24,7 +25,6 @@ interface Scene {
   climate: ReturnType<typeof conditions>
   environment: string
   soilName: string
-  substrate: string
 }
 
 export function PlantRendererAdapter({
@@ -39,7 +39,6 @@ export function PlantRendererAdapter({
   climate,
   environment,
   soilName,
-  substrate,
 }: Scene) {
   const storm = !!kind
   const off = useReduced()
@@ -59,15 +58,24 @@ export function PlantRendererAdapter({
   const [selected, select] = useState<number | null>(null)
   const source = image ?? asset(id, number)
   const plate = !image ? plates[id]?.[number] : undefined
+  const cutaway =
+    plate && climate.override ? { source, species: id, stage: number, medium: climate.override } : null
   const {
     collar: [cx, cy],
     width,
     base,
-    organs,
+    organs: nativeOrgans,
     cut,
     detail,
   } = plate ?? { collar: [50, 62], width: 100, base: 89.5, organs: [] }
 
+  // The second seed annotation marks the medium on every species plate.
+  // Share the resolved label with both the plate and the Inspector.
+  const organs = nativeOrgans.slice()
+  if (number === 1 && cutaway && organs[1]) {
+    const [, u, v, side] = organs[1]
+    organs[1] = [soilName, u, v, side]
+  }
   const organLabel = (index: number) =>
     kind === 'hail' && id === 'picea-abies' && number === 4 && index === 0
       ? 'Угроза для почки'
@@ -157,7 +165,7 @@ export function PlantRendererAdapter({
             ))}
           </div>
         )}
-        <div className="plate" data-soil={substrate} data-joint={jointY}>
+        <div className="plate" data-soil={climate.ground} data-joint={jointY}>
           <img
             className="roots"
             src={source}
@@ -167,6 +175,7 @@ export function PlantRendererAdapter({
               clipPath: cut ? 'polygon(' + edge(-0.2) + ',100% 100%,0 100%)' : undefined,
             }}
           />
+          {cutaway && <SoilCutaway {...cutaway} style={layer(soilHeight)} />}
           {cut && (
             <img
               className="crown"
@@ -204,6 +213,12 @@ export function PlantRendererAdapter({
                 alt=""
                 style={{ width: detail && detail + '%', transform: 'translate(-' + cx + '%, -' + cy + '%)' }}
               />
+              {cutaway && (
+                <SoilCutaway
+                  {...cutaway}
+                  style={{ width: (detail ?? 930) + '%', transform: 'translate(-' + cx + '%, -' + cy + '%)' }}
+                />
+              )}
             </div>
           )}
           {pins.map((i, order) => {
@@ -268,6 +283,7 @@ export function PlantRendererAdapter({
           <Inspector
             seed={number === 1}
             source={source}
+            cutaway={cutaway && <SoilCutaway {...cutaway} />}
             title={title}
             latin={latin}
             organs={organs}

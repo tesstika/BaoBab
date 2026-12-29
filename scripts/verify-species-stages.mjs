@@ -4,7 +4,9 @@ import { preview } from 'vite'
 import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-const dir = 'verification/species-stages/'
+const soil = Number(process.env.BAOBAB_SOIL ?? 0)
+assert(Number.isInteger(soil) && soil >= 0 && soil < 6)
+const dir = soil ? 'tmp/soil-check-' + soil + '/' : 'verification/species-stages/'
 await mkdir(dir, { recursive: true })
 const ids = ['picea-abies', 'baobab', 'sequoia', 'coffee']
 const browser = await chromium.launch()
@@ -63,27 +65,31 @@ const sources = (id) =>
 assert.match(sources('sequoia')[3], /sequoia-stage4-/)
 async function prepare(page, theme) {
   await page.goto(url)
-  await page.evaluate((theme) => {
-    localStorage.setItem('baobab:theme', theme)
-    const key = 'baobab:platform:v1',
-      db = JSON.parse(localStorage.getItem(key))
-    db.session = 'anna'
-    const template = db.books.find((b) => b.owner === 'anna')
-    for (const p of db.plants) {
-      db.books.push({
-        ...template,
-        id: p.speciesId,
-        speciesId: p.speciesId,
-        stages: p.stages,
-        stageId: p.stages[0].stageId,
-        unlocked: p.stages.map((s) => s.stageId),
-        done: [],
-        health: 100,
-        due: Date.now() + 3600000,
-      })
-    }
-    localStorage.setItem(key, JSON.stringify(db))
-  }, theme)
+  await page.evaluate(
+    ({ theme, soil }) => {
+      localStorage.setItem('baobab:theme', theme)
+      const key = 'baobab:platform:v1',
+        db = JSON.parse(localStorage.getItem(key))
+      db.session = 'anna'
+      const template = db.books.find((b) => b.owner === 'anna')
+      for (const p of db.plants) {
+        db.books.push({
+          ...template,
+          id: p.speciesId,
+          speciesId: p.speciesId,
+          stages: p.stages,
+          stageId: p.stages[0].stageId,
+          unlocked: p.stages.map((s) => s.stageId),
+          done: [],
+          health: 100,
+          soil,
+          due: Date.now() + 3600000,
+        })
+      }
+      localStorage.setItem(key, JSON.stringify(db))
+    },
+    { theme, soil },
+  )
 }
 async function context(width, theme, moving = false) {
   const page = await browser.newPage({
@@ -390,6 +396,7 @@ async function run(width, theme) {
       if (i) await activate(page, '.intro nav button', i)
       await check(page, key, stage)
       const m = await page.locator('.scene').evaluate(measure)
+      assert.equal(await page.locator('.plate .cutaway').count(), Number(soil !== 0))
       assert.equal(m.source, src)
       assert(Math.abs(m.offsetX) < 0.5 && Math.abs(m.offsetY) < 0.5)
       collars.push(m.collarY)
@@ -441,7 +448,8 @@ async function run(width, theme) {
       }
       if (desktop && theme === 'light') {
         await inspect(page, stage, n, count)
-        if (i && id !== 'picea-abies') {
+        // On spruce only stage four uses the same scale for both halves.
+        if (i && (id !== 'picea-abies' || n === 4)) {
           const samples = (report.trunk[stage] = {})
           for (const kind of ['day', 'hail', 'damage']) {
             if (kind !== 'day') await state(page, kind)
@@ -479,7 +487,7 @@ async function run(width, theme) {
 
 async function motion() {
   const page = await context(1440, 'dark', true)
-  for (const id of ids.slice(1)) {
+  for (const id of ids) {
     await page.goto(url + 'plant/' + id)
     const b = await page.locator('.vitrine').boundingBox()
     await page.mouse.move(b.x + 35, b.y + 38)
@@ -489,7 +497,7 @@ async function motion() {
     await page.goto(url + 'watch/' + id)
     assert.equal(await page.locator('.crown').count(), 0)
     await page.addStyleTag({ content: '.scene canvas,.annotations{visibility:hidden}' })
-    for (const n of [2, 3, 4]) {
+    for (const n of id === 'picea-abies' ? [4] : [2, 3, 4]) {
       await activate(page, '.intro nav button', n - 1)
       await state(page, 'hail')
       const matrices = []
@@ -546,7 +554,7 @@ try {
   assert(report.maxButtonRadiusPx <= 2)
   assert.equal(report.visibleNativeRadios, 0)
   assert.equal(report.reducedMotionFrames, 0)
-  assert(Object.values(report.collarSpreadPx).every((s) => s < 0.05))
+  assert(Object.values(report.collarSpreadPx).every((s) => s <= 0.03))
   for (const [name, states] of Object.entries(report.trunk))
     for (const [state, sample] of Object.entries(states))
       assert.deepEqual(sample.deltaRGB, [0, 0, 0], name + ' ' + state)

@@ -35,7 +35,7 @@ it('keeps opacity, radius and halo continuous across every depth, including the 
     let prev = pigment(-1.5, 1, 1, ring)
     for (let i = -1499; i <= 1500; i++) {
       const p = pigment(i / 1000, 1, 1, ring)
-      if (p.alpha < 0 || p.alpha > 1 || p.radius <= 0 || p.glow < 0) throw Error('invalid paint values')
+      if (p.alpha < 0 || p.alpha > 1 || p.radius < 2.4 || p.glow < 0) throw Error('invalid paint values')
       max = Math.max(
         max,
         Math.abs(p.alpha - prev.alpha),

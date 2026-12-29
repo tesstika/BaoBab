@@ -1,4 +1,5 @@
 import { Conditions } from '../components/Conditions'
+import { conditions } from '../domain/conditions'
 import { Choice, numbered } from '../components/Choice'
 import { Health } from '../components/Health'
 import { Specimen } from '../components/Specimen'
@@ -178,12 +179,14 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
                 ][cfg.habitat]
               }{' '}
               {
-                [
-                  'Сохраняйте доступ воздуха к корням.',
-                  'Торф задерживает воду. Избегайте перелива.',
-                  'Перлит улучшает аэрацию. Следите за пересыханием.',
-                  'Опытная среда. Контролируйте питание и аэрацию раствора.',
-                ][cfg.soil]
+                {
+                  loam: 'Сохраняйте доступ воздуха к корням.',
+                  peat: 'Торф задерживает воду. Избегайте перелива.',
+                  mineral: 'Перлит улучшает аэрацию. Следите за пересыханием.',
+                  hydro: 'Опытная среда. Контролируйте питание и аэрацию раствора.',
+                  sand: 'Песок быстро пропускает воду. Следите за влажностью.',
+                  humus: 'Гумус хорошо удерживает влагу. Проверяйте дренаж.',
+                }[conditions({ ...cfg, speciesId: p.speciesId }).ground]
               }{' '}
             </div>
           </aside>

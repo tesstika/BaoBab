@@ -8,6 +8,7 @@
     "build": "vite build",
     "verify": "node scripts/verify-platform.mjs",
     "verify:dropdowns": "node scripts/verify-dropdowns.mjs",
+    "verify:premade": "node scripts/verify-premade.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "demo": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
   },

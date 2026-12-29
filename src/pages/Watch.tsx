@@ -16,6 +16,7 @@ import {
   feed,
   finish,
   visit,
+  viewedStage,
   lessons,
   materials,
   threats,
@@ -41,7 +42,8 @@ function Countdown({ deadline }: { deadline: number }) {
 export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
   const p = db.plants.find((p) => p.speciesId === b.speciesId)!
   const stages = lessons(p, b),
-    index = stages.findIndex((s) => s.stageId === b.stageId),
+    activeIndex = stages.findIndex((s) => s.stageId === b.stageId),
+    index = stages.findIndex((s) => s.stageId === viewedStage(b)),
     s = stages[index]
   const [teacher, set] = useState(false),
     [practice, train] = useState(false),
@@ -72,8 +74,9 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [wide])
-  const event = b.event,
-    done = b.done.includes(b.stageId)
+  const preview = index !== activeIndex,
+    event = preview ? undefined : b.event,
+    done = b.done.includes(s.stageId)
   const extra = event && event.kind !== s.kind
   const game = extra ? games[event.kind] : s.game,
     Game = components[game.type]
@@ -89,12 +92,12 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     train(false)
     respond('')
     expand(false)
-  }, [b.stageId])
+  }, [s.stageId])
   useEffect(() => {
-    if (done) return
+    if (b.done.includes(b.stageId)) return
     function advance() {
       const now = Date.now()
-      const next = tick(b, s, now)
+      const next = tick(b, stages[activeIndex], now)
       if (next !== b) {
         update(next)
         expand(false)
@@ -135,7 +138,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               <button
                 data-index={i + 1}
                 key={t.stageId}
-                disabled={locked || !!event || i === index}
+                disabled={locked || i === index}
                 aria-current={i === index ? 'step' : undefined}
                 aria-label={t.title + (locked ? ', закрыто' : '')}
                 onClick={() => move(t.stageId)}
@@ -164,8 +167,8 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
       </div>
       <div className="spread">
         <PlantRendererAdapter
-          key={b.stageId}
-          pulse={failure ? '' : b.notice ? b.notice + b.health + b.history.length : ''}
+          key={s.stageId}
+          pulse={preview || failure ? '' : b.notice ? b.notice + b.health + b.history.length : ''}
           id={p.speciesId}
           latin={p.latin}
           number={index + 1}
@@ -176,10 +179,17 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
           climate={conditions(b)}
           environment={p.habitats[b.habitat]}
           soilName={soils(p)[b.soil]}
-          substrate={['loam', 'peat', 'mineral', 'hydro'][b.soil]}
         />
         <div className="side">
-          {b.notice && (
+          {preview && b.event && (
+            <button className="alert" onClick={() => move(b.stageId)}>
+              <strong>
+                К этапу {activeIndex + 1} · {threats[b.event.kind]}
+              </strong>
+              <Countdown deadline={b.event.deadline} />
+            </button>
+          )}
+          {b.notice && (!preview || failure) && (
             <div
               ref={feedback}
               className={failure ? 'result loss' : 'result'}
@@ -203,7 +213,13 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
             </div>
           )}
           <Conditions settings={b} speciesId={p.speciesId} lesson={s} />
-          {!done || practice ? (
+          {preview && !done ? (
+            !b.event && (
+              <button className="primary" onClick={() => move(s.stageId)}>
+                Перейти к заданию
+              </button>
+            )
+          ) : !done || practice ? (
             <article
               ref={panel}
               role={wide ? 'dialog' : undefined}
@@ -237,7 +253,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                   values={values}
                   change={(v) => {
                     respond('')
-                    update({ ...b, notice: '', drafts: { ...b.drafts, [key]: v } })
+                    update({ ...b, notice: practice ? b.notice : '', drafts: { ...b.drafts, [key]: v } })
                   }}
                 />
                 {b.difficultyMode === 'forgiving' && (
@@ -275,7 +291,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
             <Health b={b} />
             <button
               className="primary"
-              disabled={!!event || !b.fertilizer || b.health >= 100}
+              disabled={!!b.event || !b.fertilizer || b.health >= 100}
               onClick={() => update(feed(b))}
             >
               <Icon name="bottle" />
@@ -301,8 +317,8 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               </div>
               <h2>{s.title}</h2>
               {teacher ? (
-                materials(p, b.stageId).length ? (
-                  materials(p, b.stageId).map((m, i) => (
+                materials(p, s.stageId).length ? (
+                  materials(p, s.stageId).map((m, i) => (
                     <div key={i}>
                       <h3>{m.title}</h3>
                       {m.body.startsWith('data:image/') && m.type === 'Иллюстрация / схема' ? (
