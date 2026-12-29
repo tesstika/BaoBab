@@ -91,7 +91,9 @@ async function check(viewport, theme, restriction) {
     const pins = page.locator('.range-preview .map button')
     assert.deepEqual(await pins.allTextContents(), ['01', '02', '03', '04'])
     assert.equal(await page.locator('.range-preview .map [data-lit=true]').count(), 1)
+    assert.equal(await page.locator('.stage-rail button').count(), 6)
     if (mobile) {
+      assert.equal(await page.locator('.gesture').isVisible(), true)
       const session = await page.context().newCDPSession(page)
       const orbit = page.locator('.orbit')
       await orbit.evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -138,6 +140,9 @@ async function check(viewport, theme, restriction) {
       await page.waitForFunction((y) => scrollY > y + 50, before)
       run.scrollDelta = (await page.evaluate(() => scrollY)) - before
       assert.equal(await orbit.getAttribute('data-stage'), '6')
+    } else {
+      assert.equal(await page.locator('.tilt').isVisible(), false)
+      assert.equal(await page.locator('.gesture').isVisible(), false)
     }
     await jury('Каталог и карта')
     await screen('catalog', '.catalog .entry')

@@ -778,3 +778,9 @@ footer .wrap {
     padding-block: 12px;
   }
 }
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .tilt,
+  .gesture {
+    display: none;
+  }
+}

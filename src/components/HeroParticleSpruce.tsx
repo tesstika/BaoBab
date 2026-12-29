@@ -188,8 +188,10 @@ export function HeroParticleSpruce() {
           </button>
         ))}
       </div>
-      <div className="gesture" aria-live="polite">
-        <span className="sr-only">{stages[stage - 1]}</span>
+      <span className="sr-only" aria-live="polite">
+        {stages[stage - 1]}
+      </span>
+      <div className="gesture">
         {!fallback && 'Тяните для вращения · '}Нажмите для роста · <b>01–06</b>
       </div>
     </div>
