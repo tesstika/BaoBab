@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { preview } from 'vite'
+import { demoPreview as preview } from './demo-preview.mjs'
 
 const host = process.env.BAOBAB_HOST ?? '127.0.0.1'
 const origin = 'http://' + host + ':4194'

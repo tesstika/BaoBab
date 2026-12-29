@@ -69,6 +69,20 @@ label {
   color: var(--sage);
   font-size: 15px;
 }
+.auth .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.consent input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--moss);
+}
 .auth {
   max-width: 530px;
   margin: 6vh auto;

@@ -1,3 +1,4 @@
+import { seed } from '../services/storage'
 import { Choice, numbered } from '../components/Choice'
 import { useEffect, useRef, useState } from 'react'
 import { asset } from '../assets/speciesAssets'
@@ -151,6 +152,7 @@ export function Landing({
   go,
   save,
   showJury,
+  siteDemo,
   theme,
 }: App & { showJury: () => void; theme: ThemeProps }) {
   const root = useRef<HTMLDivElement>(null)
@@ -159,7 +161,7 @@ export function Landing({
   useEffect(() => scrollMotion(root.current!, off, highlight), [off])
   const enter = () => go(user ? '/catalog' : '/auth')
   const plants = db.plants.slice(0, 4)
-  const book = db.books.find((b) => b.id === 'anna-spruce')!
+  const book = db.books.find((b) => b.id === 'anna-spruce') ?? seed().books[0]
   const previews = [
     <RangePreview plants={plants} />,
     <SettingsPreview plant={plants[0]} />,
@@ -180,18 +182,20 @@ export function Landing({
               <button className="primary" onClick={enter}>
                 Начать работу <Icon name="arrow" />
               </button>
-              <button
-                className="outline-action"
-                onClick={() => save({ session: 'anna' }, '/watch/anna-spruce')}
-              >
-                <Icon name="jury" /> Открыть демо
-              </button>
+              {siteDemo && (
+                <button
+                  className="outline-action"
+                  onClick={() => save({ session: 'anna' }, '/watch/anna-spruce')}
+                >
+                  <Icon name="jury" /> Открыть демо
+                </button>
+              )}
             </div>
             <div className="metrics">
               <span>4 вида</span>
               <span>6 стадий ели</span>
               <span>5 мини-игр</span>
-              <span>Офлайн-демо</span>
+              {siteDemo && <span>Офлайн-демо</span>}
             </div>
           </div>
           <HeroParticleSpruce />
@@ -303,7 +307,7 @@ export function Landing({
             <button onClick={() => go(user?.role === 'teacher' ? '/teacher' : '/auth')}>
               Кабинет преподавателя
             </button>
-            <button onClick={showJury}>Режим жюри</button>
+            {siteDemo && <button onClick={showJury}>Режим жюри</button>}
           </div>
           <ThemeSwitch {...theme} />
         </div>

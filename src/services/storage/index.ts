@@ -96,8 +96,56 @@ export class LocalRepository implements PlatformRepository {
     }
     return db as Database
   }
+  // Tabs share records, but a teacher signing in must not switch the student in another tab.
+  loadInTab() {
+    let session: string | null = null
+    try {
+      session = globalThis.sessionStorage?.getItem(this.key) ?? null
+    } catch {
+      /* Storage is optional. */
+    }
+    return session === null ? this.load() : this.loadForSession(session)
+  }
+  loadForSession(session?: string) {
+    const latest = this.load()
+    return { ...latest, session: latest.users.some((u) => u.id === session) ? session : undefined }
+  }
+  commit(current: Database, patch: Partial<Database>) {
+    const latest = this.loadForSession(current.session)
+    if ('session' in patch) latest.session = patch.session
+    // Merge only changed records. A role switch must never write an old copy of the books.
+    function merge<T>(stored: T[], before: T[], after: T[], key: (item: T) => string) {
+      const original = new Map(before.map((item) => [key(item), item]))
+      const edits = new Map(
+        after.filter((item) => item !== original.get(key(item))).map((item) => [key(item), item]),
+      )
+      const existing = new Set(stored.map(key))
+      const added = after.filter((item) => !existing.has(key(item)) && !original.has(key(item)))
+      return { added, updated: stored.map((item) => edits.get(key(item)) ?? item) }
+    }
+    if (patch.books) {
+      const { added, updated } = merge(latest.books, current.books, patch.books, (b) => b.id)
+      latest.books = [...added, ...updated]
+    }
+    if (patch.plants) {
+      const { added, updated } = merge(latest.plants, current.plants, patch.plants, (p) => p.speciesId)
+      latest.plants = [...updated, ...added]
+    }
+    if (patch.users) {
+      const { added, updated } = merge(latest.users, current.users, patch.users, (u) => u.id)
+      latest.users = [...updated, ...added]
+    }
+    this.save(latest)
+    return latest
+  }
   save(db: Database) {
     this.snapshot = JSON.stringify(db)
+    try {
+      if (db.session) globalThis.sessionStorage?.setItem(this.key, db.session)
+      else globalThis.sessionStorage?.removeItem(this.key)
+    } catch {
+      /* Keep the in-memory session. */
+    }
     // Never rehydrate stale disk state over changes made after a denied write.
     if (this.temporary) return
     try {
@@ -114,9 +162,16 @@ export class LocalRepository implements PlatformRepository {
   }
 }
 export type App = {
+  online: boolean
+  siteDemo: boolean
+  authenticate: (register: boolean, fields: object) => Promise<void>
   db: Database
   user: User
   go: (path: string) => void
-  save: (update: Partial<Database>, path?: string) => boolean
-  update: (book: RecordBook, path?: string) => boolean
+  save: (
+    update: Partial<Database>,
+    path?: string,
+    action?: import('./apiRepository').Action,
+  ) => Promise<boolean>
+  update: (book: RecordBook, action?: import('./apiRepository').Action) => Promise<boolean>
 }

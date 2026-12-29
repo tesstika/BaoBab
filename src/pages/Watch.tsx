@@ -83,7 +83,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
   const key = s.stageId + ':' + JSON.stringify(game)
   const values = b.drafts[key] ?? []
   function move(id: string) {
-    update(visit(b, id))
+    update(visit(b, id), { action: 'visit', target: id })
     set(false)
     expand(false)
     window.scrollTo(0, 0)
@@ -99,7 +99,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
       const now = Date.now()
       const next = tick(b, stages[activeIndex], now)
       if (next !== b) {
-        update(next)
+        update(next, { action: 'tick' })
         expand(false)
       }
     }
@@ -253,7 +253,10 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                   values={values}
                   change={(v) => {
                     respond('')
-                    update({ ...b, notice: practice ? b.notice : '', drafts: { ...b.drafts, [key]: v } })
+                    update(
+                      { ...b, notice: practice ? b.notice : '', drafts: { ...b.drafts, [key]: v } },
+                      { action: 'draft' },
+                    )
                   }}
                 />
                 {b.difficultyMode === 'forgiving' && (
@@ -268,7 +271,12 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                   onClick={() => {
                     const ok = evaluate(game, values)
                     if (practice) respond(ok ? 'Верно!' : 'Попробуйте ещё раз.')
-                    else update(finish(b, s, ok ? 'success' : 'failed', Date.now(), !extra))
+                    else
+                      update(finish(b, s, ok ? 'success' : 'failed', Date.now(), !extra), {
+                        action: 'submit',
+                        answers: values,
+                        stageId: s.stageId,
+                      })
                     expand(false)
                   }}
                 >
@@ -292,7 +300,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
             <button
               className="primary"
               disabled={!!b.event || !b.fertilizer || b.health >= 100}
-              onClick={() => update(feed(b))}
+              onClick={() => update(feed(b), { action: 'feed' })}
             >
               <Icon name="bottle" />
               Применить удобрение
@@ -321,7 +329,15 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                   materials(p, s.stageId).map((m, i) => (
                     <div key={i}>
                       <h3>{m.title}</h3>
-                      {m.body.startsWith('data:image/') && m.type === 'Иллюстрация / схема' ? (
+                      {/^\/api\/files\/[a-f0-9]{64}$/.test(m.body) ? (
+                        <a href={m.body} target="_blank" rel="noopener noreferrer">
+                          {m.type === 'Иллюстрация / схема' ? (
+                            <img className="material" alt={m.title} src={m.body} />
+                          ) : (
+                            'Открыть файл ↗'
+                          )}
+                        </a>
+                      ) : m.body.startsWith('data:image/') && m.type === 'Иллюстрация / схема' ? (
                         <img className="material" alt={m.title} src={m.body} />
                       ) : (
                         <p>{m.body}</p>

@@ -2,7 +2,8 @@ import { Choice } from '../components/Choice'
 import { useEffect, useState, useRef } from 'react'
 import { followActive } from '../components/motion'
 import { createId } from '../domain/id'
-import { groups, type App } from '../services/storage'
+import { upload, watchStudents, type ReceiveStudents } from '../services/storage/teacherUpdates'
+import { groups as localGroups, type App } from '../services/storage'
 import {
   engines,
   jump,
@@ -18,7 +19,16 @@ import { Health } from '../components/Health'
 import { Tags } from './Catalog'
 import { asset } from '../assets/speciesAssets'
 const twoDigits = (n: number) => String(n).padStart(2, '0')
-export default function Teacher(app: App) {
+function groupNames(app: App) {
+  return app.online
+    ? [...new Set(app.db.users.filter((u) => u.role === 'student').map((u) => u.group))]
+    : localGroups
+}
+export default function Teacher(app: App & { receiveStudents: ReceiveStudents }) {
+  const { online, receiveStudents, db } = app
+  useEffect(() => {
+    if (online) return watchStudents(receiveStudents, db.plants)
+  }, [online, receiveStudents, db.plants])
   const [edit, set] = useState(false)
   const tabs = useRef<HTMLDivElement>(null)
   useEffect(() => followActive(tabs.current!), [])
@@ -30,7 +40,7 @@ export default function Teacher(app: App) {
       </div>
       <dl className="overview">
         {[
-          ['Группы', groups.length],
+          ['Группы', groupNames(app).length],
           ['Студенты', app.db.users.filter((u) => u.role === 'student').length],
           ['Активные наблюдения', app.db.books.length],
           ['Учебные материалы', app.db.plants.reduce((total, p) => total + p.materials.length, 0)],
@@ -54,10 +64,12 @@ export default function Teacher(app: App) {
 }
 function Students(app: App) {
   const { db } = app
-  const [group, setGroup] = useState(groups[0]),
+  const groups = groupNames(app)
+  const [selectedGroup, setGroup] = useState(groups[0]),
+    group = groups.includes(selectedGroup) ? selectedGroup : groups[0],
     [student, choose] = useState(''),
     [id, pick] = useState('')
-  const users = db.users.filter((u) => u.group === group),
+  const users = db.users.filter((u) => u.role === 'student' && u.group === group),
     user = users.find((u) => u.id === student) ?? users[0]
   const books = db.books.filter((b) => b.owner === user?.id),
     book = books.find((b) => b.id === id) ?? books[0]
@@ -76,7 +88,7 @@ function Students(app: App) {
                 pick('')
               }}
             >
-              {g}
+              {g || 'Без группы'}
             </button>
           ))}
         </div>
@@ -96,6 +108,7 @@ function Students(app: App) {
               >
                 <span>
                   {u.name}
+                  <small className="student-email">{u.email}</small>
                   <small>
                     Видов · {new Set(observations.map((v) => v.speciesId)).size}
                     {current &&
@@ -135,7 +148,8 @@ function Students(app: App) {
   )
 }
 function Process({ book, db, update }: App & { book: RecordBook }) {
-  const [b, set] = useState(book),
+  const [draft, set] = useState<RecordBook>(),
+    b = draft ?? book,
     [saved, done] = useState(false)
   const p = db.plants.find((p) => p.speciesId === b.speciesId)!,
     stages = lessons(p, b)
@@ -154,9 +168,11 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
       <form
         className="stack"
         onChange={() => done(false)}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
-          done(update(b))
+          const ok = await update(b)
+          if (ok) set(undefined)
+          done(ok)
         }}
       >
         <div className="vitals">
@@ -242,14 +258,22 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
     </section>
   )
 }
-function Upload({ change, status }: { change: (v: string, name: string) => void; status?: string }) {
+function Upload({
+  change,
+  status,
+  online,
+}: {
+  online: boolean
+  change: (v: string, name: string, mime?: string) => void
+  status?: string
+}) {
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(change)
   latest.current = change
   return (
     <div className="upload">
       <button className="jury" type="button" onClick={() => input.current?.click()}>
-        {status ? 'Загрузить изображение этапа' : 'Загрузить иллюстрацию'}
+        {status ? 'Загрузить изображение этапа' : online ? 'Загрузить файл' : 'Загрузить иллюстрацию'}
       </button>
       {status && <small aria-live="polite">{status}</small>}
       <input
@@ -257,11 +281,23 @@ function Upload({ change, status }: { change: (v: string, name: string) => void;
         hidden
         aria-label="Загрузить иллюстрацию"
         type="file"
-        accept="image/png,image/jpeg,image/webp"
-        onChange={(e) => {
+        accept={
+          'image/png,image/jpeg,image/webp' +
+          (online && !status ? ',application/pdf,text/plain,text/markdown,.md' : '')
+        }
+        onChange={async (e) => {
           const f = e.target.files?.[0]
           if (!f) return
           e.target.value = ''
+          if (online) {
+            try {
+              const result = await upload(f)
+              if (input.current) latest.current(result.url, f.name, result.mimeType)
+            } catch (e) {
+              alert(e instanceof Error ? e.message : 'Ошибка загрузки.')
+            }
+            return
+          }
           if (f.size > 750000 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))
             return alert('Выберите PNG, JPEG или WebP до 750 КБ.')
           const reader = new FileReader()
@@ -275,7 +311,7 @@ function Upload({ change, status }: { change: (v: string, name: string) => void;
   )
 }
 const blank: Material = { title: '', body: '', type: 'Конспект / текст', stageId: '' }
-function CatalogEditor({ db, save }: App) {
+function CatalogEditor({ db, save, online }: App) {
   const [p, set] = useState(db.plants[0]),
     [tab, open] = useState(0),
     [i, index] = useState(0),
@@ -300,7 +336,13 @@ function CatalogEditor({ db, save }: App) {
   }
   function resize(n: number) {
     index(Math.min(i, n - 1))
-    patch({ stages: Array.from({ length: n }, (_, j) => p.stages[j] ?? lesson(j)) })
+    const stages = Array.from({ length: n }, (_, j) => p.stages[j] ?? lesson(j))
+    patch({
+      stages,
+      materials: p.materials.map((m) =>
+        !m.stageId || stages.some((s) => s.stageId === m.stageId) ? m : { ...m, stageId: '' },
+      ),
+    })
   }
   const fresh = !db.plants.some((v) => v.speciesId === p.speciesId)
   return (
@@ -349,7 +391,7 @@ function CatalogEditor({ db, save }: App) {
         </button>
         <button
           className="primary"
-          onClick={() => {
+          onClick={async () => {
             if (
               ![
                 p.name,
@@ -369,11 +411,11 @@ function CatalogEditor({ db, save }: App) {
               )
             const next = { ...p, contentVersion: String(Date.now()) }
             if (
-              !save({
+              !(await save({
                 plants: fresh
                   ? [...db.plants, next]
                   : db.plants.map((v) => (v.speciesId === p.speciesId ? next : v)),
-              })
+              }))
             )
               return
             set(next)
@@ -448,21 +490,45 @@ function CatalogEditor({ db, save }: App) {
                   label="Тип материала"
                   value={m.type}
                   onChange={(v) => attach({ ...m, type: v, body: '' })}
-                  options={['Конспект / текст', 'Ссылка', 'Иллюстрация / схема'].map((v) => [v, v])}
+                  options={[
+                    'Конспект / текст',
+                    'Ссылка',
+                    'Иллюстрация / схема',
+                    ...(online ? ['Файл'] : []),
+                  ].map((v) => [v, v])}
                 />
               </div>
               <label>
                 Заголовок материала
                 <input value={m.title} onChange={(e) => attach({ ...m, title: e.target.value })} />
               </label>
-              {m.type === 'Иллюстрация / схема' && (
-                <Upload key={p.speciesId} change={(body) => attach({ ...m, body })} />
+              {online ? (
+                <Upload
+                  online
+                  key={p.speciesId}
+                  change={(body, name, mime) =>
+                    attach({
+                      ...m,
+                      body,
+                      title: m.title || name,
+                      type: mime?.startsWith('image/') ? 'Иллюстрация / схема' : 'Файл',
+                    })
+                  }
+                />
+              ) : (
+                m.type === 'Иллюстрация / схема' && (
+                  <Upload online={false} key={p.speciesId} change={(body) => attach({ ...m, body })} />
+                )
               )}
-              {!m.body.startsWith('data:image/') && (
-                <label>
-                  Содержание или URL
-                  <textarea value={m.body} onChange={(e) => attach({ ...m, body: e.target.value })} />
-                </label>
+              {online && m.body.startsWith('/api/files/') ? (
+                <small role="status">Файл загружен · {m.title}</small>
+              ) : (
+                !m.body.startsWith('data:image/') && (
+                  <label>
+                    Содержание или URL
+                    <textarea value={m.body} onChange={(e) => attach({ ...m, body: e.target.value })} />
+                  </label>
+                )
               )}
               <button
                 className="jury"
@@ -482,7 +548,13 @@ function CatalogEditor({ db, save }: App) {
                 <article key={j}>
                   <div className="tags">
                     <small>
-                      {v.type === 'Ссылка' ? 'Ссылка' : v.type === 'Конспект / текст' ? 'Конспект' : 'Схема'}
+                      {v.type === 'Ссылка'
+                        ? 'Ссылка'
+                        : v.type === 'Конспект / текст'
+                          ? 'Конспект'
+                          : v.type === 'Файл'
+                            ? 'Файл'
+                            : 'Схема'}
                     </small>
                     <small>{p.stages.find((t) => t.stageId === v.stageId)?.title ?? 'Весь вид'}</small>
                   </div>
@@ -513,6 +585,7 @@ function CatalogEditor({ db, save }: App) {
                   ))}
                 </div>
                 <Upload
+                  online={online}
                   key={p.speciesId + s.stageId}
                   status={s.image ? s.imageName || 'Загруженное изображение' : 'Базовая пластина атласа'}
                   change={(image, imageName) => stage({ image, imageName })}
