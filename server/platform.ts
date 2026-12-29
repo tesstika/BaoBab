@@ -134,7 +134,7 @@ function teacherChange(b: RecordBook, input: Change) {
   }
   return next
 }
-export function platform(api: Router, db: DB) {
+export function platform(api: Router, db: DB, changed: () => void) {
   async function plant(id: string) {
     const [row] = await db.query('SELECT body FROM plants WHERE id=?', id)
     check(row, 404)
@@ -219,6 +219,7 @@ export function platform(api: Router, db: DB) {
       ).length,
       409,
     )
+    if (res.locals.user.role === 'student') changed()
     res.status(201).json({ observation: b })
   })
   for (const admin of [false, true]) {
@@ -254,6 +255,7 @@ export function platform(api: Router, db: DB) {
             409,
             'Наблюдение изменилось. Обновите страницу.',
           )
+        if (next !== b && (admin || res.locals.user.role === 'student')) changed()
         res.json({ observation: next })
       },
     )

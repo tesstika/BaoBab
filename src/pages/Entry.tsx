@@ -2,7 +2,7 @@ import { Choice } from '../components/Choice'
 import { useState } from 'react'
 import { createId } from '../domain/id'
 import { groups, demos, passwordHash, type App } from '../services/storage'
-export function Auth({ db, save, online, authenticate }: App) {
+export function Auth({ db, save, online, siteDemo, authenticate }: App) {
   const [pending, wait] = useState(false)
   const [role, choose] = useState('student')
   async function submit(data: object) {
@@ -131,7 +131,7 @@ export function Auth({ db, save, online, authenticate }: App) {
         <button className="primary" disabled={pending}>
           {register ? 'Зарегистрироваться' : 'Войти'}
         </button>
-        {!register && !online && (
+        {!register && !online && siteDemo && (
           <>
             <div className="eyebrow">Демо-аккаунты для показа</div>
             {demos.map((u) => (

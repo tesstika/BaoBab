@@ -97,7 +97,17 @@
   color: var(--muted);
   margin-top: 5px;
 }
+.care .roster button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roster .student-email {
+  font-size: 13px;
+  margin-top: 3px;
+  user-select: text;
+}
 .roster b {
+  flex: none;
   font: 14px var(--mono);
   border-bottom: 4px solid var(--level);
   padding-bottom: 4px;

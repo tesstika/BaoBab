@@ -10,7 +10,7 @@
     "verify:dropdowns": "node scripts/verify-dropdowns.mjs",
     "verify:premade": "node scripts/verify-premade.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
-    "demo": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "demo": "vite build --mode demo && vite preview --mode demo --host 127.0.0.1 --port 4173 --strictPort",
     "build:server": "tsc -p server && esbuild server/index.ts --bundle --platform=node --packages=external --format=esm --outfile=build/server.mjs",
     "start:server": "node build/server.mjs",
     "dev:server": "npm run build:server && node --watch build/server.mjs",

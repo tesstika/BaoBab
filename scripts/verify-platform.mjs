@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { preview } from 'vite'
+import { demoPreview as preview } from './demo-preview.mjs'
 import { readFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'

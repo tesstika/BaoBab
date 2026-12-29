@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ReceiveStudents } from '../services/storage/teacherUpdates'
 import * as api from '../services/storage/apiRepository'
 import { LocalRepository, guard, type Database, type App } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
@@ -68,15 +69,16 @@ function isJury() {
   }
 }
 function Bootstrap() {
-  const [initial, ready] = useState<Database | null>()
+  const [initial, ready] = useState<Awaited<ReturnType<typeof api.connect>>>()
   const [error, failed] = useState(false)
   useEffect(() => {
-    if (isJury()) ready(null)
-    else
-      api
-        .connect()
-        .then((db) => ready(db ?? null))
-        .catch(() => failed(true))
+    api
+      .connect(isJury())
+      .then((result) => {
+        if (!result.siteDemo && isJury()) sessionStorage.removeItem(juryKey)
+        ready(result)
+      })
+      .catch(() => failed(true))
   }, [])
   if (error)
     return (
@@ -88,15 +90,15 @@ function Bootstrap() {
     )
   function readyLocal() {
     failed(false)
-    ready(null)
+    ready({ db: null, siteDemo: false })
   }
   if (initial === undefined) return null
-  return <Platform initial={initial} />
+  return <Platform initial={initial.db} siteDemo={initial.siteDemo} />
 }
-function Platform({ initial }: { initial: Database | null }) {
+function Platform({ initial, siteDemo }: { initial: Database | null; siteDemo: boolean }) {
   const [online, setOnline] = useState(!!initial)
   const busy = useRef(false)
-  const [db, set] = useState(() => initial ?? repo.load()),
+  const [db, set] = useState(() => initial ?? repo.loadInTab()),
     [url, route] = useState(location.pathname)
   const off = useReduced()
   const theme = useTheme()
@@ -110,7 +112,7 @@ function Platform({ initial }: { initial: Database | null }) {
   useEffect(() => {
     const sync = (event: StorageEvent) => {
         if (!online && !repo.temporary && (event.key === repo.key || event.key === null))
-          set(() => repo.load())
+          set((current) => repo.loadForSession(current.session))
       },
       back = () => route(location.pathname)
     window.addEventListener('storage', sync)
@@ -120,6 +122,11 @@ function Platform({ initial }: { initial: Database | null }) {
       window.removeEventListener('popstate', back)
     }
   }, [online])
+  const receiveStudents = useCallback<ReceiveStudents>((data, plants) => {
+    if (busy.current) return false
+    set((current) => api.withStudents(plants ? { ...current, plants } : current, data))
+    return true
+  }, [])
   useEffect(() => {
     if (path !== url) {
       history.replaceState(null, '', path)
@@ -209,7 +216,7 @@ function Platform({ initial }: { initial: Database | null }) {
       } else if (online) {
         if (action?.action !== 'draft') next = await api.persist(db, patch, action)
       } else {
-        repo.save(next)
+        next = repo.commit(db, patch)
         if ('session' in patch && !patch.session && isJury()) {
           sessionStorage.removeItem(juryKey)
           location.replace('/')
@@ -232,7 +239,7 @@ function Platform({ initial }: { initial: Database | null }) {
   }
   const update: App['update'] = (b, action) =>
     save({ books: db.books.map((old) => (old.id === b.id ? b : old)) }, undefined, action)
-  const app: App = { db, user: user!, go, save, update, online, authenticate }
+  const app: App = { siteDemo, db, user: user!, go, save, update, online, authenticate }
   function present(b: RecordBook) {
     update(b)
     drawer.current?.close()
@@ -276,11 +283,13 @@ function Platform({ initial }: { initial: Database | null }) {
             )}
           </div>
           <ThemeSwitch {...theme} />
-          <button className="jury" onClick={() => drawer.current?.showModal()}>
-            <Icon name="jury" />
-            Режим жюри
-            <Icon name="down" />
-          </button>
+          {siteDemo && (
+            <button className="jury" onClick={() => drawer.current?.showModal()}>
+              <Icon name="jury" />
+              Режим жюри
+              <Icon name="down" />
+            </button>
+          )}
         </div>
       </header>
       {!online && repo.temporary && (
@@ -297,7 +306,7 @@ function Platform({ initial }: { initial: Database | null }) {
           </Suspense>
         ) : page === 'teacher' ? (
           <Suspense fallback={<p role="status">Открываем кабинет…</p>}>
-            <Teacher {...app} />
+            <Teacher {...app} receiveStudents={receiveStudents} />
           </Suspense>
         ) : page === 'plant' && plant ? (
           <Card {...app} plant={plant} />
@@ -309,73 +318,75 @@ function Platform({ initial }: { initial: Database | null }) {
           <Catalog {...app} />
         )}
       </main>
-      <dialog className="drawer" ref={drawer} aria-label="Режим жюри">
-        <button className="zoom" aria-label="Закрыть" onClick={() => drawer.current?.close()}>
-          <Icon name="close" />
-        </button>
-        <div className="eyebrow">BaoBab</div>
-        <h2>Режим жюри</h2>
-        {(online || isJury()) && (
-          <p>
-            Демонстрационные данные хранятся в браузере. При выходе из режима жюри восстановится серверная
-            сессия.
-          </p>
-        )}
-        <div className="stack">
-          <button onClick={() => role('anna', '/my-plants')}>Студент: Анна Иванова</button>
-          <button onClick={() => role('teacher', '/teacher')}>Преподаватель: Елена Соколова</button>
-          <div className="eyebrow">Навигация</div>
-          <button onClick={() => go('/')}>Лэндинг</button>
-          <button onClick={() => role(online ? 'anna' : (user?.id ?? 'anna'), '/catalog')}>
-            Каталог и карта
+      {siteDemo && (
+        <dialog className="drawer" ref={drawer} aria-label="Режим жюри">
+          <button className="zoom" aria-label="Закрыть" onClick={() => drawer.current?.close()}>
+            <Icon name="close" />
           </button>
-          <button onClick={() => role('anna', '/watch/anna-spruce')}>Наблюдение: Ель</button>
-          <button onClick={() => role('teacher', '/teacher')}>Кабинет преподавателя</button>
-          {book && !online && (
-            <>
-              <div className="eyebrow">Перейти на этап</div>
-              <div className="row">
-                {book.stages.map((s, i) => (
-                  <button key={s.stageId} onClick={() => present(jump(book, s.stageId))}>
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
-              <div className="row">
-                {Object.entries(threats).map(([k, label]) => (
-                  <button
-                    key={k}
-                    disabled={book.done.includes(book.stageId)}
-                    onClick={() => present(trigger(book, k as keyof typeof threats))}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <button onClick={() => present({ ...jump(book, book.stageId), notice: 'Угроза устранена.' })}>
-                Устранить угрозу
-              </button>
-              <button onClick={() => present({ ...book, fertilizer: book.fertilizer + 1 })}>
-                Добавить удобрение
-              </button>
-            </>
+          <div className="eyebrow">BaoBab</div>
+          <h2>Режим жюри</h2>
+          {(online || isJury()) && (
+            <p>
+              Демонстрационные данные хранятся в браузере. При выходе из режима жюри восстановится серверная
+              сессия.
+            </p>
           )}
-          {!online && isJury() && (
-            <button onClick={() => save({ session: undefined }, '/')}>Выйти из режима жюри</button>
-          )}
-          <button
-            className="reset"
-            onClick={() => {
-              if (busy.current) return
-              if (online) enterJury()
-              set(repo.reset())
-              go('/')
-            }}
-          >
-            Сбросить демо-сценарий
-          </button>
-        </div>
-      </dialog>
+          <div className="stack">
+            <button onClick={() => role('anna', '/my-plants')}>Студент: Анна Иванова</button>
+            <button onClick={() => role('teacher', '/teacher')}>Преподаватель: Елена Соколова</button>
+            <div className="eyebrow">Навигация</div>
+            <button onClick={() => go('/')}>Лэндинг</button>
+            <button onClick={() => role(online ? 'anna' : (user?.id ?? 'anna'), '/catalog')}>
+              Каталог и карта
+            </button>
+            <button onClick={() => role('anna', '/watch/anna-spruce')}>Наблюдение: Ель</button>
+            <button onClick={() => role('teacher', '/teacher')}>Кабинет преподавателя</button>
+            {book && !online && (
+              <>
+                <div className="eyebrow">Перейти на этап</div>
+                <div className="row">
+                  {book.stages.map((s, i) => (
+                    <button key={s.stageId} onClick={() => present(jump(book, s.stageId))}>
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+                <div className="row">
+                  {Object.entries(threats).map(([k, label]) => (
+                    <button
+                      key={k}
+                      disabled={book.done.includes(book.stageId)}
+                      onClick={() => present(trigger(book, k as keyof typeof threats))}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => present({ ...jump(book, book.stageId), notice: 'Угроза устранена.' })}>
+                  Устранить угрозу
+                </button>
+                <button onClick={() => present({ ...book, fertilizer: book.fertilizer + 1 })}>
+                  Добавить удобрение
+                </button>
+              </>
+            )}
+            {!online && isJury() && (
+              <button onClick={() => save({ session: undefined }, '/')}>Выйти из режима жюри</button>
+            )}
+            <button
+              className="reset"
+              onClick={() => {
+                if (busy.current) return
+                if (online) enterJury()
+                set(repo.reset())
+                go('/')
+              }}
+            >
+              Сбросить демо-сценарий
+            </button>
+          </div>
+        </dialog>
+      )}
     </>
   )
 }

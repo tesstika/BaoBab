@@ -37,6 +37,11 @@ it('configures PostgreSQL using URL or separate fields', () => {
   expect(() => config({ NODE_ENV: 'production' })).toThrow('JWT_SECRET')
   expect(() => config({ DB_CLIENT: 'mysql' })).toThrow()
 })
+it('shows jury controls only with explicit SITE_DEMO=true, independently of demo data', () => {
+  expect(config({}).siteDemo).toBe(false)
+  expect(config({ SITE_DEMO: 'false', SEED_DEMO: 'true' }).siteDemo).toBe(false)
+  expect(config({ SITE_DEMO: 'true', SEED_DEMO: 'false' }).siteDemo).toBe(true)
+})
 it('parses exact CORS origins', () => {
   expect(config({ CORS_ORIGINS: ' https://one.test, ,https://two.test ' }).origins).toEqual([
     'https://one.test',
@@ -122,7 +127,12 @@ describe('SQLite HTTP API', () => {
   }
   it('initializes SQLite and enforces CORS', async () => {
     expect((await db.query('PRAGMA journal_mode'))[0].journal_mode).toBe('wal')
-    expect(await (await http('health')).json()).toEqual({ ok: true, status: 'ready', db: 'sqlite' })
+    expect(await (await http('health')).json()).toEqual({
+      ok: true,
+      status: 'ready',
+      db: 'sqlite',
+      siteDemo: false,
+    })
     const get = (origin: string) => http('health', '', undefined, 'GET', { origin })
     const r = await get('http://localhost:5173')
     expect(r.headers.get('access-control-allow-credentials')).toBe('true')
@@ -203,6 +213,36 @@ describe('SQLite HTTP API', () => {
     expect((await send('x.png', 'image/png', pdf)).status).toBe(415)
     expect((await send('x.png', 'image/png', Buffer.alloc(1024 ** 2 + 1))).status).toBe(413)
     expect((await http('files/..%2ftest.sqlite')).status).toBe(404)
+  })
+  it('includes Ivan and all his observations in the teacher roster after registration', async () => {
+    const email = 'ivan.ivas@mail.ru',
+      name = 'Иван Иваныч',
+      group = 'БИО-102'
+    const result = await http('auth/register', '', { ...fields, email, name, group })
+    const { user } = await result.json(),
+      student = cookie(result)
+    const teacher = await register('ivan-teacher', 'teacher')
+    const roster = async () => (await http('teacher/students', teacher)).json()
+    const first = await roster()
+    expect(first.students.find((s: { id: string }) => s.id === user.id)).toEqual({
+      id: user.id,
+      name,
+      group,
+      email,
+      role: 'student',
+    })
+    expect((await http('teacher/changes', student)).status).toBe(403)
+    const { observation } = await (await http('observations', student, { speciesId: 'picea-abies' })).json()
+    const own = async () =>
+      (await roster()).observations.filter((b: { owner: string }) => b.owner === user.id)
+    expect(await own()).toEqual([observation])
+    const path = 'observations/' + observation.id
+    await http(path, student, { action: 'submit', stageId: 'seed', answers: ['0'] }, 'PATCH')
+    expect((await own())[0].health).toBeLessThan(100)
+    await http('teacher/' + path, teacher, { health: 88, stageId: 'shoot', event: { kind: 'hail' } }, 'PATCH')
+    expect((await own())[0]).toMatchObject({ stageId: 'shoot', health: 88, event: { kind: 'hail' } })
+    await http('observations', student, { speciesId: 'coffee' })
+    expect(await own()).toHaveLength(2)
   })
   it('enforces roles, ownership and monotonic stage rewards', async () => {
     const a = await register('alice'),

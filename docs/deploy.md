@@ -9,9 +9,18 @@ npm ci
 npm run build && npm run build:server && npm run start:server
 ```
 
-Откройте http://localhost:3001 и проверьте http://localhost:3001/api/health. Ожидается `{"ok":true,"db":"sqlite","status":"ready"}`. При `SERVE_STATIC=true` один процесс обслуживает API и собранный интерфейс с прямыми ссылками на экраны. Для разработки запустите `npm run dev:server` и `npm run dev` в разных терминалах. Vite пересылает `/api` на порт 3001. После правок сервера пересоберите его.
+Откройте http://localhost:3001 и проверьте http://localhost:3001/api/health. Ожидается `{"ok":true,"db":"sqlite","status":"ready","siteDemo":false}`. При `SERVE_STATIC=true` один процесс обслуживает API и собранный интерфейс с прямыми ссылками на экраны. Для разработки запустите `npm run dev:server` и `npm run dev` в разных терминалах. Vite пересылает `/api` на порт 3001. После правок сервера пересоберите его.
 
-По умолчанию создаются четыре вида растений. При `SEED_DEMO=true` в пустую таблицу пользователей добавляются Анна, Павел, Мария и Елена с паролем `baobab`. Для проверки подойдут `anna@baobab.edu` и `teacher@baobab.edu`. Для показа без API используйте `npm run demo` после сборки. Если проверка API не проходит, приложение использует локальные данные. В режиме жюри выберите демонстрационную роль. Выход из режима возвращает предыдущую серверную сессию. Между этими хранилищами нет синхронизации.
+По умолчанию создаются четыре вида растений. При `SEED_DEMO=true` в пустую таблицу пользователей добавляются Анна, Павел, Мария и Елена с паролем `baobab`. Для проверки подойдут `anna@baobab.edu` и `teacher@baobab.edu`. Для работы с настоящими наблюдениями войдите под учётной записью преподавателя. Кабинет получает уведомления об изменениях, пока открыт. Для одновременной проверки двух серверных ролей используйте разные профили браузера, поскольку вкладки одного профиля используют общую cookie.
+
+## Режим жюри
+
+- При `SITE_DEMO=false` или без этой настройки скрыты кнопки «Режим жюри», «Открыть демо» и быстрый вход под демонстрационными ролями. Обычный вход и регистрация доступны. Флаг `SEED_DEMO` управляет созданием серверных аккаунтов отдельно.
+- На сервере задайте `SITE_DEMO=true` в `.env`, перезапустите процесс и обновите страницу. Поле `siteDemo` в `GET /api/health` определяет видимость независимо от настроек сборки. Для отключения верните `false` и перезапустите процесс. Пересборка не требуется.
+- Если API недоступен, приложение использует локальный архив браузера. Для статического сайта задайте `SITE_DEMO=true` или `VITE_SITE_DEMO=true` перед `npm run build` и опубликуйте `dist/`. Для Vite задайте переменную перед `npm run dev`. После изменения настроек перезапустите Vite или пересоберите статику.
+- Команда `npm run demo` всегда собирает отдельную версию с режимом жюри в `tmp/demo/` и запускает её на http://127.0.0.1:4173. Папка `dist/` остаётся без изменений.
+
+В режиме жюри демонстрационные роли используют только локальный архив. Выход из этого режима возвращает предыдущую серверную сессию. Серверные наблюдения и локальные данные не копируются между хранилищами.
 
 ## Перед публикацией
 
@@ -23,6 +32,7 @@ npm run build && npm run build:server && npm run start:server
    JWT_SECRET=
    TEACHER_INVITE_CODE=
    SEED_DEMO=false
+   SITE_DEMO=false
    CORS_ORIGINS=https://plants.example.org
    COOKIE_SECURE=auto
    DB_CLIENT=sqlite
@@ -136,7 +146,7 @@ DB_SSL=true
 
 | Метод и путь | Доступ | Запрос и результат |
 |---|---|---|
-| GET /api/health | Все | Готовность, тип БД и статус |
+| GET /api/health | Все | Готовность, тип БД, статус и флаг siteDemo |
 | POST /api/auth/register | Все | name, email или login, password от 6 символов до 72 байт, role (student или teacher), consentAccepted=true, необязательные group и inviteCode. 201, user и cookie |
 | POST /api/auth/login | Все | email или login, password. Возвращает user и cookie |
 | GET /api/auth/me | Сессия | Текущий user |
@@ -149,7 +159,8 @@ DB_SSL=true
 | GET /api/observations | Сессия | Собственные observations |
 | POST /api/observations | Сессия | speciesId, необязательные id, timeMode, difficultyMode, habitat и soil (индексы от нуля). 201, observation |
 | PATCH /api/observations/:id | Владелец | action — visit с target, submit со stageId и answers (строки), feed или tick. Возвращает observation. Сервер проверяет ответ, хранит завершённые этапы в done и начисляет награду однократно |
-| GET /api/teacher/students | Преподаватель | groups, students и observations |
+| GET /api/teacher/students | Преподаватель | groups, students с полем email и observations |
+| GET /api/teacher/changes | Преподаватель | Поток SSE без персональных данных. После уведомления кабинет запрашивает актуальный список студентов и наблюдений |
 | PATCH /api/teacher/observations/:id | Преподаватель | health (0–100), stageId, unlocked, event (объект с kind или null для отмены). Возвращает observation |
 
 ## Проверки и лицензии

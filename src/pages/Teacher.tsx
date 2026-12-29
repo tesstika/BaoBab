@@ -2,7 +2,7 @@ import { Choice } from '../components/Choice'
 import { useEffect, useState, useRef } from 'react'
 import { followActive } from '../components/motion'
 import { createId } from '../domain/id'
-import { upload } from '../services/storage/apiRepository'
+import { upload, watchStudents, type ReceiveStudents } from '../services/storage/teacherUpdates'
 import { groups as localGroups, type App } from '../services/storage'
 import {
   engines,
@@ -24,7 +24,11 @@ function groupNames(app: App) {
     ? [...new Set(app.db.users.filter((u) => u.role === 'student').map((u) => u.group))]
     : localGroups
 }
-export default function Teacher(app: App) {
+export default function Teacher(app: App & { receiveStudents: ReceiveStudents }) {
+  const { online, receiveStudents, db } = app
+  useEffect(() => {
+    if (online) return watchStudents(receiveStudents, db.plants)
+  }, [online, receiveStudents, db.plants])
   const [edit, set] = useState(false)
   const tabs = useRef<HTMLDivElement>(null)
   useEffect(() => followActive(tabs.current!), [])
@@ -61,7 +65,8 @@ export default function Teacher(app: App) {
 function Students(app: App) {
   const { db } = app
   const groups = groupNames(app)
-  const [group, setGroup] = useState(groups[0]),
+  const [selectedGroup, setGroup] = useState(groups[0]),
+    group = groups.includes(selectedGroup) ? selectedGroup : groups[0],
     [student, choose] = useState(''),
     [id, pick] = useState('')
   const users = db.users.filter((u) => u.role === 'student' && u.group === group),
@@ -75,7 +80,7 @@ function Students(app: App) {
         <div className="studio-tabs" role="group" aria-label="Группа">
           {groups.map((g) => (
             <button
-              key={g || 'Без группы'}
+              key={g}
               aria-pressed={group === g}
               onClick={() => {
                 setGroup(g)
@@ -83,7 +88,7 @@ function Students(app: App) {
                 pick('')
               }}
             >
-              {g}
+              {g || 'Без группы'}
             </button>
           ))}
         </div>
@@ -103,6 +108,7 @@ function Students(app: App) {
               >
                 <span>
                   {u.name}
+                  <small className="student-email">{u.email}</small>
                   <small>
                     Видов · {new Set(observations.map((v) => v.speciesId)).size}
                     {current &&
@@ -142,7 +148,8 @@ function Students(app: App) {
   )
 }
 function Process({ book, db, update }: App & { book: RecordBook }) {
-  const [b, set] = useState(book),
+  const [draft, set] = useState<RecordBook>(),
+    b = draft ?? book,
     [saved, done] = useState(false)
   const p = db.plants.find((p) => p.speciesId === b.speciesId)!,
     stages = lessons(p, b)
@@ -163,7 +170,9 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
         onChange={() => done(false)}
         onSubmit={async (e) => {
           e.preventDefault()
-          done(await update(b))
+          const ok = await update(b)
+          if (ok) set(undefined)
+          done(ok)
         }}
       >
         <div className="vitals">

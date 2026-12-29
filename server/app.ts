@@ -1,4 +1,4 @@
-import express, { type ErrorRequestHandler } from 'express'
+import express, { type ErrorRequestHandler, type Response } from 'express'
 import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import multer from 'multer'
@@ -8,7 +8,7 @@ import { auth } from './auth'
 import { files } from './files'
 import { platform } from './platform'
 import { initialize } from './db'
-import { check, Problem } from './http'
+import { check, Problem, teacher } from './http'
 import type { Config } from './config'
 
 export async function createApp(c: Config) {
@@ -27,9 +27,24 @@ export async function createApp(c: Config) {
     cookieParser(),
     express.json({ limit: '512kb' }),
   )
-  auth(api, db, c)
+  // Broadcast invalidations only. Each refreshed snapshot requires a current teacher cookie.
+  const studios = new Set<Response>()
+  const changed = () => {
+    for (const stream of studios) stream.write('data: refresh\n\n')
+  }
+  auth(api, db, c, changed)
+  api.get('/teacher/changes', teacher, (_, res) => {
+    res.set({ 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
+    studios.add(res)
+    res.write('data: refresh\n\n')
+    const keepAlive = setInterval(() => res.write(': heartbeat\n\n'), 25000)
+    res.once('close', () => {
+      clearInterval(keepAlive)
+      studios.delete(res)
+    })
+  })
   files(api, db, c)
-  platform(api, db)
+  platform(api, db, changed)
   app.use('/api', api, (_, res) => {
     res.sendStatus(404)
   })
@@ -43,13 +58,16 @@ export async function createApp(c: Config) {
     const status =
       e instanceof multer.MulterError ? (e.code === 'LIMIT_FILE_SIZE' ? 413 : 400) : e.status || 500
     if (status >= 500) console.error(e)
-    res
-      .status(status)
-      .json({
-        error:
-          e instanceof Problem ? e.message : status === 413 ? 'Слишком большой файл.' : 'Ошибка запроса.',
-      })
+    res.status(status).json({
+      error: e instanceof Problem ? e.message : status === 413 ? 'Слишком большой файл.' : 'Ошибка запроса.',
+    })
   }
   app.use(error)
-  return { app, db }
+  return {
+    app,
+    db,
+    closeStudios: () => {
+      for (const stream of studios) stream.end()
+    },
+  }
 }

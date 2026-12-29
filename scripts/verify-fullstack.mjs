@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { demoPreview } from './demo-preview.mjs'
+import { verifyHidden, verifyStudio } from './verify-studio.mjs'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
@@ -16,43 +18,55 @@ await once(free, 'listening')
 const port = String(free.address().port)
 free.close()
 const url = 'http://127.0.0.1:' + port
-const server = spawn(
-  process.execPath,
-  [
-    '--input-type=module',
-    '-e',
-    `
+let server,
+  peak = 0,
+  browser,
+  offline
+async function start(siteDemo) {
+  server = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
 setInterval(()=>process.send(process.memoryUsage.rss()),100).unref()
 await import('./build/server.mjs')
 `,
-  ],
-  {
-    env: {
-      ...process.env,
-      PORT: port,
-      DB_CLIENT: 'sqlite',
-      SQLITE_PATH: join(temp, 'test.sqlite'),
-      UPLOAD_DIR: join(temp, 'uploads'),
-      SERVE_STATIC: 'true',
-      SEED_DEMO: 'true',
-      COOKIE_SECURE: 'auto',
-      JWT_SECRET: 'temporary-local-browser-verification-123456',
+    ],
+    {
+      env: {
+        ...process.env,
+        PORT: port,
+        DB_CLIENT: 'sqlite',
+        SQLITE_PATH: join(temp, 'test.sqlite'),
+        UPLOAD_DIR: join(temp, 'uploads'),
+        SERVE_STATIC: 'true',
+        SEED_DEMO: 'true',
+        SITE_DEMO: String(siteDemo),
+        COOKIE_SECURE: 'auto',
+        JWT_SECRET: 'temporary-local-browser-verification-123456',
+      },
+      stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
     },
-    stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
-  },
-)
-let peak = 0,
-  browser,
-  offline
-server.on('message', (rss) => (peak = Math.max(peak, rss)))
-const errors = []
-try {
+  )
+  server.on('message', (rss) => (peak = Math.max(peak, rss)))
   await Promise.race([
     once(server.stdout, 'data'),
     once(server, 'exit').then(() => {
       throw Error('Server exited')
     }),
   ])
+  assert.equal((await (await fetch(url + '/api/health')).json()).siteDemo, siteDemo)
+}
+async function stop() {
+  if (server?.exitCode === null && server.signalCode === null) {
+    server.kill()
+    await once(server, 'exit')
+  }
+}
+const errors = []
+try {
+  await start(true)
   browser = await chromium.launch()
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
   page.setDefaultTimeout(5000)
@@ -68,7 +82,7 @@ try {
   page.on('request', (req) => {
     const u = new URL(req.url())
     if (u.protocol.startsWith('http') && u.hostname !== '127.0.0.1') errors.push(req.url())
-    if (u.pathname.startsWith('/api/')) apiCalls++
+    if (u.pathname.startsWith('/api/') && u.pathname !== '/api/health') apiCalls++
   })
   const click = (name) => page.getByRole('button', { name, exact: true }).first().click()
   const field = (name, value) => page.locator('[name=' + name + ']').fill(value)
@@ -189,7 +203,18 @@ try {
   const actual = await (await page.request.get(url + '/api/observations')).json()
   assert.equal(actual.observations[0].fertilizer, 1)
   assert.equal(actual.observations[0].health, 87)
+  await click('Выйти')
+  await page.locator('header .links button').filter({ hasText: 'Войти' }).waitFor()
+  await page.evaluate(() => sessionStorage.setItem('baobab:jury', '1'))
+  await stop()
+  await start(false)
+  await verifyHidden(page, url, out)
+  await verifyStudio(browser, url, true, out, errors)
   offline = await preview({ preview: { host: '127.0.0.1', port: 4198 } })
+  await verifyHidden(page, offline.resolvedUrls.local[0])
+  await offline.close()
+  offline = await demoPreview({ preview: { host: '127.0.0.1', port: 4198 } })
+  await verifyStudio(browser, new URL(offline.resolvedUrls.local[0]).origin, false, out, errors)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(offline.resolvedUrls.local[0])
   await jury()
@@ -199,9 +224,6 @@ try {
   if (errors.length) console.error(errors)
   await browser?.close()
   await offline?.close()
-  if (server.exitCode === null) {
-    server.kill()
-    await once(server, 'exit')
-  }
+  await stop()
   await rm(temp, { recursive: true, force: true })
 }

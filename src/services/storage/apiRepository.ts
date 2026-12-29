@@ -1,7 +1,7 @@
 import type { Database, User } from './index'
 import type { Plant, RecordBook } from '../../domain/platform'
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const form = body instanceof FormData
   const response = await fetch('/api/' + path, {
     method,
@@ -18,16 +18,21 @@ export type Action =
   | { action: 'visit'; target: string }
   | { action: 'feed' | 'tick' | 'draft' }
 
-export async function connect() {
-  let session = false
+declare const __SITE_DEMO__: boolean
+export async function connect(jury: boolean) {
+  const offline = { db: null, siteDemo: __SITE_DEMO__ }
+  let response: Response, health
   try {
-    const response = await fetch('/api/health', { credentials: 'include', signal: AbortSignal.timeout(3000) })
-    if (!response.ok || !(await response.json()).ok) return
-    session = response.headers.get('X-BaoBab-Session') === '1'
+    response = await fetch('/api/health', { credentials: 'include', signal: AbortSignal.timeout(3000) })
+    health = await response.json()
+    if (!response.ok || !health?.ok) return offline
   } catch {
-    return
+    return offline
   }
-  return load(session ? (await request<{ user: User }>('auth/me')).user : undefined)
+  const siteDemo = health.siteDemo === true
+  if (jury && siteDemo) return { db: null, siteDemo }
+  const session = response.headers.get('X-BaoBab-Session') === '1'
+  return { siteDemo, db: await load(session ? (await request<{ user: User }>('auth/me')).user : undefined) }
 }
 export async function authenticate(register: boolean, fields: object) {
   return load((await request<{ user: User }>(register ? 'auth/register' : 'auth/login', 'POST', fields)).user)
@@ -37,23 +42,22 @@ async function load(user?: User): Promise<Database> {
   const db: Database = { schema: 1, plants, users: user ? [user] : [], session: user?.id, books: [] }
   if (user) {
     db.books = (await request<{ observations: RecordBook[] }>('observations')).observations
-    if (user.role === 'teacher') {
-      const { students, observations } = await request<{ students: User[]; observations: RecordBook[] }>(
-        'teacher/students',
-      )
-      db.users.push(...students)
-      db.books.push(...observations)
-    }
+    if (user.role === 'teacher') return withStudents(db, await roster())
   }
   return db
 }
-export async function upload(file: File) {
-  const form = new FormData()
-  // Chromium may leave the type empty for Markdown files on Windows.
-  const markdown = /\.(md|markdown)$/i.test(file.name)
-  form.set('file', markdown ? file.slice(0, file.size, 'text/markdown') : file, file.name)
-  return request<{ url: string; mimeType: string }>('files', 'POST', form)
+export type Roster = { students: User[]; observations: RecordBook[] }
+export function roster() {
+  return request<Roster>('teacher/students')
 }
+export function withStudents(db: Database, { students, observations }: Roster): Database {
+  return {
+    ...db,
+    users: [...db.users.filter((u) => u.id === db.session), ...students],
+    books: [...db.books.filter((b) => b.owner === db.session), ...observations],
+  }
+}
+
 export async function persist(db: Database, patch: Partial<Database>, action?: Action): Promise<Database> {
   if ('session' in patch) {
     await request('auth/logout', 'POST')

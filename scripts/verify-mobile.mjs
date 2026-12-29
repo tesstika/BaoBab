@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
-import { preview } from 'vite'
+import { demoPreview as preview } from './demo-preview.mjs'
 
 const origin = 'http://192.168.1.70:4173'
 const out = 'tmp/mobile-compat'

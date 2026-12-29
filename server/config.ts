@@ -29,6 +29,7 @@ export function config(e: NodeJS.ProcessEnv = process.env) {
     uploads: resolve(e.UPLOAD_DIR || './uploads'),
     limit: integer(e.MAX_UPLOAD_MB, 10) * 1024 ** 2,
     seed: flag(e.SEED_DEMO, true),
+    siteDemo: flag(e.SITE_DEMO),
     invite: e.TEACHER_INVITE_CODE || '',
     serve: flag(e.SERVE_STATIC, true),
     sqlite: e.SQLITE_PATH || './data/baobab.sqlite',

@@ -3,6 +3,10 @@ import { config } from './config'
 import { createApp } from './app'
 if (existsSync('.env')) process.loadEnvFile()
 const c = config()
-const { app, db } = await createApp(c)
+const { app, db, closeStudios } = await createApp(c)
 const server = app.listen(c.port, () => console.log('BaoBab ready', c.port, c.client))
-for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => void db.close()))
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.once(signal, () => {
+    closeStudios()
+    server.close(() => void db.close())
+  })

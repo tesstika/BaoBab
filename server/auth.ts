@@ -8,7 +8,7 @@ import type { User } from '../src/services/storage'
 import { authenticated, check, nonempty } from './http'
 
 const token = 'baobab_token'
-export function auth(api: Router, db: DB, c: Config) {
+export function auth(api: Router, db: DB, c: Config, changed: () => void) {
   const cookie = (req: Request) => ({
     httpOnly: true,
     sameSite: 'lax' as const,
@@ -37,7 +37,9 @@ export function auth(api: Router, db: DB, c: Config) {
   })
   api.get('/health', async (_, res) => {
     await db.query('SELECT 1')
-    res.set('X-BaoBab-Session', res.locals.user ? '1' : '0').json({ ok: true, db: c.client, status: 'ready' })
+    res
+      .set('X-BaoBab-Session', res.locals.user ? '1' : '0')
+      .json({ ok: true, db: c.client, status: 'ready', siteDemo: c.siteDemo })
   })
   function credentials(req: Request) {
     const { email, login, password } = req.body ?? {}
@@ -78,6 +80,7 @@ export function auth(api: Router, db: DB, c: Config) {
       new Date().toISOString(),
     )
     check(user, 409, 'Этот адрес уже зарегистрирован.')
+    if (user.role === 'student') changed()
     login(req, res, user, 201)
   })
   api.post('/auth/login', async (req, res) => {
