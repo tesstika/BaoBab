@@ -1,5 +1,7 @@
 # BaoBab — «Вырасти растение»
 
+**English** · [Русский](README.ru.md)
+
 A Russian-language botany lab where students grow a tree, study its anatomy and respond to environmental threats while teachers follow each experiment.
 
 ![React 19](https://img.shields.io/badge/React_19-205742?style=flat-square)
