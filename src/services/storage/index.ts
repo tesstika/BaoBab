@@ -1,5 +1,5 @@
 import { plants } from '../../content/catalog'
-import { jump, observe, type Plant, type RecordBook } from '../../domain/platform'
+import { jump, migrateProgress, observe, type Plant, type RecordBook } from '../../domain/platform'
 export interface User {
   id: string
   name: string
@@ -48,16 +48,24 @@ export function guard(path: string, user?: User) {
 }
 export async function passwordHash(id: string, password: string) {
   const bytes = new TextEncoder()
-  const key = await crypto.subtle.importKey('raw', bytes.encode(password), 'PBKDF2', false, ['deriveBits'])
-  return Array.from(
-    new Uint8Array(
-      await crypto.subtle.deriveBits(
-        { name: 'PBKDF2', hash: 'SHA-256', salt: bytes.encode(id), iterations: 600000 },
-        key,
-        256,
-      ),
-    ),
-  ).join('.')
+  const salt = bytes.encode(id),
+    input = bytes.encode(password),
+    iterations = 600000
+  try {
+    const subtle = globalThis.crypto?.subtle
+    if (subtle) {
+      const key = await subtle.importKey('raw', input, 'PBKDF2', false, ['deriveBits'])
+      const bits = await subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256)
+      return new Uint8Array(bits).join('.')
+    }
+  } catch {
+    // Some privacy settings expose Web Crypto but deny the operation.
+  }
+  const [{ pbkdf2Async }, { sha256 }] = await Promise.all([
+    import('@noble/hashes/pbkdf2.js'),
+    import('@noble/hashes/sha2.js'),
+  ])
+  return (await pbkdf2Async(sha256, input, salt, { c: iterations, dkLen: 32 })).join('.')
 }
 export interface PlatformRepository {
   load(): Database
@@ -66,16 +74,38 @@ export interface PlatformRepository {
 }
 export class LocalRepository implements PlatformRepository {
   readonly key = 'baobab:platform:v1'
-  constructor(private storage: Pick<Storage, 'getItem' | 'setItem'>) {}
+  private snapshot: string | null = null
+  temporary = false
+  constructor(private storage?: Pick<Storage, 'getItem' | 'setItem'>) {}
   load() {
-    const raw = this.storage.getItem(this.key)
+    if (!this.temporary) {
+      try {
+        this.snapshot = (this.storage ?? globalThis.localStorage).getItem(this.key)
+      } catch {
+        this.temporary = true
+      }
+    }
+    const raw = this.snapshot
     if (!raw) return this.reset()
     const db = JSON.parse(raw)
     if (db.schema !== 1) throw Error('Неизвестный формат архива')
+    const books = (db as Database).books
+    if (books.some((b) => b.progressVersion !== 2)) {
+      db.books = books.map(migrateProgress)
+      this.save(db)
+    }
     return db as Database
   }
   save(db: Database) {
-    this.storage.setItem(this.key, JSON.stringify(db))
+    this.snapshot = JSON.stringify(db)
+    // Never rehydrate stale disk state over changes made after a denied write.
+    if (this.temporary) return
+    try {
+      const storage = this.storage ?? globalThis.localStorage
+      storage.setItem(this.key, this.snapshot)
+    } catch {
+      this.temporary = true
+    }
   }
   reset() {
     const db = seed()

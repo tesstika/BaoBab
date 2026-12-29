@@ -1,3 +1,5 @@
+import { Conditions } from '../components/Conditions'
+import { conditions } from '../domain/conditions'
 import { animate } from 'animejs'
 import { useReduced } from '../components/motion'
 import { useEffect, useState, useRef } from 'react'
@@ -8,11 +10,13 @@ import { asset } from '../assets/speciesAssets'
 import { games } from '../content/catalog'
 import {
   cost,
+  soils,
   engines,
   evaluate,
   feed,
   finish,
   visit,
+  viewedStage,
   lessons,
   materials,
   threats,
@@ -23,13 +27,27 @@ import type { App } from '../services/storage'
 import { Health } from '../components/Health'
 import { Tags } from './Catalog'
 
+function Countdown({ deadline }: { deadline: number }) {
+  const [now, clock] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => clock(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [])
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, '0'))
+  if (seconds >= 3600) parts.unshift(String(Math.floor(seconds / 3600)))
+  return <time>{parts.join(':')}</time>
+}
+
 export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
   const p = db.plants.find((p) => p.speciesId === b.speciesId)!
   const stages = lessons(p, b),
-    index = stages.findIndex((s) => s.stageId === b.stageId),
+    activeIndex = stages.findIndex((s) => s.stageId === b.stageId),
+    index = stages.findIndex((s) => s.stageId === viewedStage(b)),
     s = stages[index]
   const [teacher, set] = useState(false),
-    [now, clock] = useState(Date.now),
+    [practice, train] = useState(false),
+    [result, respond] = useState(''),
     [wide, expand] = useState(false)
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -40,9 +58,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') expand(false)
       if (e.key === 'Tab' && target) {
-        const controls = Array.from(
-          target.querySelectorAll<HTMLElement>('button:enabled,input,select,a,summary'),
-        )
+        const controls = Array.from(target.querySelectorAll<HTMLElement>('button:enabled,input,a,summary'))
         const first = controls[0],
           last = controls.at(-1)!
         if (e.shiftKey && document.activeElement === first) {
@@ -58,14 +74,14 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     document.addEventListener('keydown', escape)
     return () => document.removeEventListener('keydown', escape)
   }, [wide])
-  const event = b.event,
-    done = b.done.includes(b.stageId)
+  const preview = index !== activeIndex,
+    event = preview ? undefined : b.event,
+    done = b.done.includes(s.stageId)
   const extra = event && event.kind !== s.kind
   const game = extra ? games[event.kind] : s.game,
     Game = components[game.type]
   const key = s.stageId + ':' + JSON.stringify(game)
   const values = b.drafts[key] ?? []
-  const remaining = Math.max(0, Math.ceil(((event?.deadline ?? 0) - now) / 1000))
   function move(id: string) {
     update(visit(b, id))
     set(false)
@@ -73,10 +89,15 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
     window.scrollTo(0, 0)
   }
   useEffect(() => {
+    train(false)
+    respond('')
+    expand(false)
+  }, [s.stageId])
+  useEffect(() => {
+    if (b.done.includes(b.stageId)) return
     function advance() {
       const now = Date.now()
-      if (b.event) clock(now)
-      const next = tick(b, s, now)
+      const next = tick(b, stages[activeIndex], now)
       if (next !== b) {
         update(next)
         expand(false)
@@ -117,7 +138,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               <button
                 data-index={i + 1}
                 key={t.stageId}
-                disabled={locked || !!event || i === index}
+                disabled={locked || i === index}
                 aria-current={i === index ? 'step' : undefined}
                 aria-label={t.title + (locked ? ', закрыто' : '')}
                 onClick={() => move(t.stageId)}
@@ -146,8 +167,8 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
       </div>
       <div className="spread">
         <PlantRendererAdapter
-          key={b.stageId}
-          pulse={failure ? '' : b.notice ? b.notice + b.health + b.history.length : ''}
+          key={s.stageId}
+          pulse={preview || failure ? '' : b.notice ? b.notice + b.health + b.history.length : ''}
           id={p.speciesId}
           latin={p.latin}
           number={index + 1}
@@ -155,10 +176,20 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
           image={s.image}
           damaged={b.health < 100}
           kind={event?.kind}
-          substrate={['loam', 'peat', 'mineral', 'hydro'][b.soil]}
+          climate={conditions(b)}
+          environment={p.habitats[b.habitat]}
+          soilName={soils(p)[b.soil]}
         />
         <div className="side">
-          {b.notice && (
+          {preview && b.event && (
+            <button className="alert" onClick={() => move(b.stageId)}>
+              <strong>
+                К этапу {activeIndex + 1} · {threats[b.event.kind]}
+              </strong>
+              <Countdown deadline={b.event.deadline} />
+            </button>
+          )}
+          {b.notice && (!preview || failure) && (
             <div
               ref={feedback}
               className={failure ? 'result loss' : 'result'}
@@ -167,7 +198,28 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               {b.notice}
             </div>
           )}
-          {!done || event ? (
+          {done && (
+            <div className="result completed">
+              <strong>Этап пройден · награда уже получена</strong>
+              <button
+                type="button"
+                onClick={() => {
+                  train(!practice)
+                  respond('')
+                }}
+              >
+                {practice ? 'Закончить тренировку' : 'Потренироваться без награды'}
+              </button>
+            </div>
+          )}
+          <Conditions settings={b} speciesId={p.speciesId} lesson={s} />
+          {preview && !done ? (
+            !b.event && (
+              <button className="primary" onClick={() => move(s.stageId)}>
+                Перейти к заданию
+              </button>
+            )
+          ) : !done || practice ? (
             <article
               ref={panel}
               role={wide ? 'dialog' : undefined}
@@ -181,28 +233,28 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                     <Icon name="hail" />
                     {threats[event.kind]}
                   </strong>
-                  <time>
-                    {remaining >= 3600
-                      ? Math.floor(remaining / 3600) +
-                        ':' +
-                        String(Math.floor(remaining / 60) % 60).padStart(2, '0')
-                      : String(Math.floor(remaining / 60)).padStart(2, '0')}
-                    :{String(remaining % 60).padStart(2, '0')}
-                  </time>
+                  <Countdown deadline={event.deadline} />
                 </div>
               )}
               <div className="gameTitle">
                 <span className="eyebrow">
-                  {engines[game.type]} · Ошибка −{cost(b, s)}
+                  {practice
+                    ? 'Тренировка — удобрения не начисляются'
+                    : engines[game.type] + ' · Ошибка −' + cost(b, s)}
                 </span>
                 <button onClick={() => expand(!wide)}>{wide ? 'Свернуть' : 'Развернуть'}</button>
               </div>
+              {extra && <p className="extra">Сначала устраните угрозу, затем завершите задание этапа.</p>}
               <fieldset id="task">
                 <legend>{game.prompt}</legend>
                 <Game
+                  key={key}
                   game={game}
                   values={values}
-                  change={(v) => update({ ...b, notice: '', drafts: { ...b.drafts, [key]: v } })}
+                  change={(v) => {
+                    respond('')
+                    update({ ...b, notice: practice ? b.notice : '', drafts: { ...b.drafts, [key]: v } })
+                  }}
                 />
                 {b.difficultyMode === 'forgiving' && (
                   <details>
@@ -215,17 +267,18 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
                   disabled={!game.answers.every((_, i) => !!values[i])}
                   onClick={() => {
                     const ok = evaluate(game, values)
-                    update(finish(b, s, ok ? 'success' : 'failed', Date.now(), !extra))
+                    if (practice) respond(ok ? 'Верно!' : 'Попробуйте ещё раз.')
+                    else update(finish(b, s, ok ? 'success' : 'failed', Date.now(), !extra))
                     expand(false)
                   }}
                 >
                   Проверить ответ
                 </button>
+                {practice && result && <p role="status">{result}</p>}
               </fieldset>
             </article>
           ) : (
             <div className="result">
-              <strong>Этап пройден</strong>
               {game.explanation}
               {next && b.unlocked.includes(next.stageId) && (
                 <button className="primary" onClick={() => move(next.stageId)}>
@@ -238,7 +291,7 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
             <Health b={b} />
             <button
               className="primary"
-              disabled={!!event || !b.fertilizer || b.health >= 100}
+              disabled={!!b.event || !b.fertilizer || b.health >= 100}
               onClick={() => update(feed(b))}
             >
               <Icon name="bottle" />
@@ -264,8 +317,8 @@ export function Watch({ db, book: b, update }: App & { book: RecordBook }) {
               </div>
               <h2>{s.title}</h2>
               {teacher ? (
-                materials(p, b.stageId).length ? (
-                  materials(p, b.stageId).map((m, i) => (
+                materials(p, s.stageId).length ? (
+                  materials(p, s.stageId).map((m, i) => (
                     <div key={i}>
                       <h3>{m.title}</h3>
                       {m.body.startsWith('data:image/') && m.type === 'Иллюстрация / схема' ? (

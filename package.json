@@ -7,6 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "verify": "node scripts/verify-platform.mjs",
+    "verify:dropdowns": "node scripts/verify-dropdowns.mjs",
+    "verify:premade": "node scripts/verify-premade.mjs",
+    "verify:mobile": "node scripts/verify-mobile.mjs",
     "demo": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
   },
   "type": "module",
@@ -14,6 +17,7 @@
     "@fontsource/cormorant-garamond": "^6.0.1",
     "@fontsource/golos-text": "^6.0.0",
     "@fontsource/jetbrains-mono": "^6.0.1",
+    "@noble/hashes": "^2.5.1",
     "animejs": "^4.5.0",
     "d3-geo": "^3.1.2",
     "react": "^19.3.1",

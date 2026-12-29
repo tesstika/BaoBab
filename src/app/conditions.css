@@ -1,0 +1,229 @@
+.conditions {
+  border-block: 1px solid var(--strong);
+  padding: 15px 0;
+  font-size: 14px;
+}
+.conditions > div,
+.conditions dl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.conditions > div strong {
+  font-size: 16px;
+}
+.conditions > div span {
+  font-weight: 600;
+  color: var(--action);
+}
+.conditions dl {
+  margin: 14px 0;
+}
+.conditions dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.conditions dd {
+  margin: 3px 0 0;
+  font: 18px var(--mono);
+}
+.conditions p,
+.extra {
+  font-size: 14px;
+  margin: 0;
+}
+.extra {
+  padding: 8px 20px;
+}
+.side .conditions {
+  padding: 16px clamp(16px, 2vw, 30px);
+  background: var(--folio);
+  border-top: 0;
+  order: -2;
+}
+.completed {
+  border-left: 3px solid var(--action);
+}
+.side > button.alert {
+  position: static;
+  order: -2;
+  text-align: left;
+}
+.side > button.alert:enabled:hover {
+  background-color: var(--red);
+  text-decoration: underline;
+}
+.completed button {
+  color: var(--action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 40px;
+}
+
+/* Keep the soil raster below the moving crown so sway never repaints it. */
+.plate .cutaway {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* At rest paint the two halves together to avoid rounding at the seam. */
+  .plate .cutaway {
+    z-index: 1;
+  }
+}
+.cutaway {
+  position: absolute;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.seed-detail .cutaway {
+  top: 50%;
+  left: 50%;
+  height: auto;
+  aspect-ratio: 3/4;
+}
+.painting .cutaway {
+  top: 6%;
+  left: 8.5%;
+  width: 83%;
+  height: 83%;
+}
+.scene[data-light] {
+  --sky-tint: #baced4;
+  --rim: #e9dfc9;
+  --direction: 125deg;
+  background:
+    linear-gradient(var(--direction), var(--sky-tint), transparent 50%, var(--rim)),
+    radial-gradient(ellipse, #fffef7, #f3ebda);
+}
+.scene[data-light='savanna'] {
+  --sky-tint: #ebbb6b;
+  --rim: #e7c499;
+  --direction: 55deg;
+}
+.scene[data-light='coast'] {
+  --sky-tint: #adc9d5;
+  --rim: #d2e4df;
+  --direction: 170deg;
+}
+.scene[data-light='canopy'] {
+  --sky-tint: #adbf90;
+  --rim: #e1d7a4;
+  --direction: 145deg;
+}
+.scene[data-light='nursery'] {
+  --sky-tint: #fffbed;
+  --rim: #ccdcbf;
+  --direction: 175deg;
+}
+.scene[data-light='shade'] {
+  --sky-tint: #a0b7ad;
+  --rim: #bcc6b9;
+  --direction: 35deg;
+}
+.scene.drought .sky {
+  background: linear-gradient(145deg, #ffe6ac, #cd975c);
+}
+.scene .weather {
+  top: 12px;
+  max-width: calc(100% - 96px);
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 5px 8px;
+  background: #fffaf0ec;
+  color: #293a2b;
+}
+.scene .weather svg {
+  width: 18px;
+  height: 18px;
+}
+.substrate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 10px 6px;
+  font-size: 13px;
+}
+.substrate strong {
+  margin-right: auto;
+}
+.substrate span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.substrate b {
+  font: 13px var(--mono);
+  color: var(--ink);
+}
+.substrate i {
+  flex: 0 0 44px;
+  height: 28px;
+  background: repeating-linear-gradient(165deg, #927455 0 5px, #624532 5px 10px, #bc926c 10px 13px);
+}
+.substrate[data-ground='peat'] i {
+  background: repeating-linear-gradient(15deg, #503124 0 3px, #997052 3px 5px, #724832 5px 8px);
+}
+.substrate[data-ground='humus'] i {
+  background:
+    radial-gradient(#ddb98a 1px, transparent 1.5px) 0 0/7px 5px,
+    #5d4334;
+}
+.substrate[data-ground='sand'] i {
+  background:
+    radial-gradient(#926636 1px, transparent 1.5px) 0 0/5px 5px,
+    #e6c497;
+}
+.substrate[data-ground='mineral'] i {
+  background:
+    radial-gradient(#f6efdb 2px, transparent 2.5px) 0 0/8px 8px,
+    #918575;
+}
+.substrate[data-ground='hydro'] i {
+  background: repeating-linear-gradient(0deg, #528492 0 4px, #bfdadd 4px 6px);
+}
+@media (max-width: 639px) {
+  .watch .intro:has(nav button:nth-child(4):last-child) {
+    padding-block: 12px;
+    gap: 12px;
+  }
+  .specimen .legend {
+    gap: 5px;
+    margin-top: 8px;
+  }
+}
+@container (width < 560px) {
+  .substrate {
+    gap: 8px;
+    padding: 6px 3px 2px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .substrate i {
+    flex-basis: 24px;
+    height: 22px;
+  }
+  .substrate b {
+    font-size: 11px;
+  }
+  .scene .weather {
+    font-size: 11px;
+    top: 8px;
+    left: 8px;
+    max-width: calc(100% - 74px);
+  }
+  /* The spruce apex and its numbered pin reach the very top of the frame. */
+  .specimen[data-species='picea-abies'] .weather {
+    max-width: 43%;
+  }
+}
+@container (width < 380px) {
+  .scene .weather {
+    top: 4px;
+    padding: 1px 5px;
+    gap: 4px;
+    line-height: 1.15;
+  }
+}

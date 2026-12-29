@@ -35,7 +35,7 @@ export interface Environment {
   moisture: 'dry' | 'moist' | 'waterlogged'
 }
 
-export type EventKind = 'hail' | 'overwatering' | 'pests' | 'disease' | 'rot' | 'cultural_felling'
+export type EventKind = 'hail' | 'overwatering' | 'pests' | 'disease' | 'rot' | 'cultural_felling' | 'drought'
 export interface AdverseEvent {
   id: string
   kind: EventKind

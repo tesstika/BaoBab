@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Icon } from './Icon'
-const key = 'baobab:theme'
+export const themeKey = 'baobab:theme'
 type Theme = 'dark' | 'light'
 export function useTheme() {
   const [theme, set] = useState<Theme>(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
@@ -10,7 +10,7 @@ export function useTheme() {
   }
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key === key) apply(e.newValue === 'light' ? 'light' : 'dark')
+      if (e.key === themeKey) apply(e.newValue === 'light' ? 'light' : 'dark')
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
@@ -19,7 +19,11 @@ export function useTheme() {
     theme,
     choose: (value: Theme) => {
       apply(value)
-      localStorage.setItem(key, value)
+      try {
+        localStorage.setItem(themeKey, value)
+      } catch {
+        // The current tab still keeps the selected theme in React state.
+      }
     },
   }
 }

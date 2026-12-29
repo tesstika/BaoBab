@@ -1,4 +1,6 @@
+import { Choice } from '../components/Choice'
 import { useState } from 'react'
+import { createId } from '../domain/id'
 import { groups, demos, passwordHash, type App } from '../services/storage'
 export function Auth({ db, save }: App) {
   const [register, toggle] = useState(false),
@@ -34,7 +36,7 @@ export function Auth({ db, save }: App) {
           if (register) {
             if (u) return set('Этот адрес уже зарегистрирован.')
             if (!field('name')) return set('Укажите имя.')
-            const id = crypto.randomUUID()
+            const id = createId()
             save(
               {
                 users: [
@@ -64,14 +66,7 @@ export function Auth({ db, save }: App) {
               Имя и фамилия
               <input required name="name" />
             </label>
-            <label>
-              Группа
-              <select name="group">
-                {groups.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </label>
+            <Choice label="Группа" name="group" options={groups.map((g) => [g, g])} />
           </>
         )}
         <label>

@@ -1,4 +1,5 @@
 import { spruce } from './index'
+import { createId } from '../domain/id'
 import type { Game, Plant, Lesson } from '../domain/platform'
 import type { EventKind } from '../domain/types'
 export function quiz(prompt: string, options: string[], correct: number, explanation: string): Game {
@@ -47,6 +48,12 @@ export const games: Record<EventKind, Game> = {
     1,
     'При застое воды корни страдают от нехватки кислорода.',
   ),
+  drought: quiz(
+    'Как помочь растению при нехватке влаги?',
+    ['Проверить влажность у корней и восстановить подачу воды', 'Удвоить дозу удобрения', 'Усилить нагрев'],
+    0,
+    'Сначала проверьте доступность воды у корней. Удобрение не заменяет полив.',
+  ),
   cultural_felling: {
     type: 'crossword',
     prompt: 'Сохранить ель к празднику',
@@ -64,7 +71,7 @@ const kinds: EventKind[] = ['rot', 'overwatering', 'pests', 'hail', 'disease', '
 export function lesson(i: number): Lesson {
   const kind = kinds[i % 6]
   return {
-    stageId: crypto.randomUUID(),
+    stageId: createId(),
     title: 'Этап ' + (i + 1),
     theory: '',
     focus: 'Проследите, как меняется растение.',

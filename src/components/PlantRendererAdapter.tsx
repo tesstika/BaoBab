@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset } from '../assets/speciesAssets'
+import type { conditions } from '../domain/conditions'
 import { threats } from '../domain/platform'
 import type { EventKind } from '../domain/types'
 import { Icon } from './Icon'
@@ -8,6 +9,7 @@ import { animate, stagger } from 'animejs'
 import { bounce, trace, useReduced } from './motion'
 
 import { plates } from '../content/plates'
+import { SoilCutaway } from './SoilCutaway'
 
 const Inspector = lazy(() => import('./Inspector'))
 
@@ -20,7 +22,9 @@ interface Scene {
   latin: string
   image?: string
   damaged: boolean
-  substrate: string
+  climate: ReturnType<typeof conditions>
+  environment: string
+  soilName: string
 }
 
 export function PlantRendererAdapter({
@@ -32,7 +36,9 @@ export function PlantRendererAdapter({
   latin,
   image,
   damaged,
-  substrate,
+  climate,
+  environment,
+  soilName,
 }: Scene) {
   const storm = !!kind
   const off = useReduced()
@@ -52,15 +58,24 @@ export function PlantRendererAdapter({
   const [selected, select] = useState<number | null>(null)
   const source = image ?? asset(id, number)
   const plate = !image ? plates[id]?.[number] : undefined
+  const cutaway =
+    plate && climate.override ? { source, species: id, stage: number, medium: climate.override } : null
   const {
     collar: [cx, cy],
     width,
     base,
-    organs,
+    organs: nativeOrgans,
     cut,
     detail,
   } = plate ?? { collar: [50, 62], width: 100, base: 89.5, organs: [] }
 
+  // The second seed annotation marks the medium on every species plate.
+  // Share the resolved label with both the plate and the Inspector.
+  const organs = nativeOrgans.slice()
+  if (number === 1 && cutaway && organs[1]) {
+    const [, u, v, side] = organs[1]
+    organs[1] = [soilName, u, v, side]
+  }
   const organLabel = (index: number) =>
     kind === 'hail' && id === 'picea-abies' && number === 4 && index === 0
       ? 'Угроза для почки'
@@ -129,6 +144,7 @@ export function PlantRendererAdapter({
   return (
     <section className="specimen" data-species={id} aria-label="Ботаническая иллюстрация">
       <div
+        data-light={climate.light}
         ref={chamber}
         className={'scene ' + (weather ?? 'day') + ' ' + (storm ? 'storm ' : '') + (damaged ? 'damage' : '')}
       >
@@ -149,7 +165,7 @@ export function PlantRendererAdapter({
             ))}
           </div>
         )}
-        <div className="plate" data-soil={substrate} data-joint={jointY}>
+        <div className="plate" data-soil={climate.ground} data-joint={jointY}>
           <img
             className="roots"
             src={source}
@@ -159,6 +175,7 @@ export function PlantRendererAdapter({
               clipPath: cut ? 'polygon(' + edge(-0.2) + ',100% 100%,0 100%)' : undefined,
             }}
           />
+          {cutaway && <SoilCutaway {...cutaway} style={layer(soilHeight)} />}
           {cut && (
             <img
               className="crown"
@@ -181,7 +198,9 @@ export function PlantRendererAdapter({
         </div>
         <div className="weather">
           <Icon name={storm ? 'hail' : 'sun'} />
-          {kind ? threats[kind] : 'Дневной свет'}
+          <span>
+            {environment} · {kind ? threats[kind] : 'Дневной свет'}
+          </span>
         </div>
         <button className="zoom" aria-label="Увеличить иллюстрацию" onClick={() => inspect(true)}>
           <Icon name="zoom" />
@@ -194,6 +213,12 @@ export function PlantRendererAdapter({
                 alt=""
                 style={{ width: detail && detail + '%', transform: 'translate(-' + cx + '%, -' + cy + '%)' }}
               />
+              {cutaway && (
+                <SoilCutaway
+                  {...cutaway}
+                  style={{ width: (detail ?? 930) + '%', transform: 'translate(-' + cx + '%, -' + cy + '%)' }}
+                />
+              )}
             </div>
           )}
           {pins.map((i, order) => {
@@ -243,11 +268,22 @@ export function PlantRendererAdapter({
           <div className="warning">{damaged ? 'Есть повреждения' : 'Требуется уход'}</div>
         )}
       </div>
+      <div className="substrate" data-ground={climate.ground}>
+        <i aria-hidden="true" />
+        <strong>{soilName}</strong>
+        <span>
+          Влага <b>{climate.water}/3</b>
+        </span>
+        <span>
+          Воздух <b>{climate.air}/3</b>
+        </span>
+      </div>
       {inspecting && (
         <Suspense fallback={null}>
           <Inspector
             seed={number === 1}
             source={source}
+            cutaway={cutaway && <SoilCutaway {...cutaway} />}
             title={title}
             latin={latin}
             organs={organs}

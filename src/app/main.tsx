@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef, useState } from 'react'
-import { LocalRepository, guard, type App, type PlatformRepository } from '../services/storage'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { LocalRepository, guard, type App } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
 import { Icon } from '../components/Icon'
 import { Landing } from '../pages/Landing'
@@ -9,8 +9,7 @@ import { animate, stagger } from 'animejs'
 import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
-import { Teacher } from '../pages/Teacher'
-import { Brand, ThemeSwitch, useTheme } from '../components/Brand'
+import { Brand, ThemeSwitch, themeKey, useTheme } from '../components/Brand'
 import './atlas.css'
 import './platform.css'
 import './diorama.css'
@@ -18,7 +17,47 @@ import './exhibition.css'
 import './landing.css'
 import './studio.css'
 import './teacher.css'
-const repo: PlatformRepository = new LocalRepository(localStorage)
+import './choice.css'
+import './conditions.css'
+const Teacher = lazy(() => import('../pages/Teacher'))
+const repo = new LocalRepository()
+
+function resetAndReload() {
+  for (const key of [repo.key, themeKey]) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // Reload even if this browser blocks access to storage.
+    }
+  }
+  location.replace('/')
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main className="wrap room">
+        <section className="auth folio study">
+          <div className="eyebrow">BaoBab</div>
+          <h1>Не удалось открыть страницу</h1>
+          <p>
+            Попробуйте обновить страницу. Если ошибка повторится, можно сбросить данные BaoBab. Локальные
+            аккаунты и наблюдения будут удалены.
+          </p>
+          <button className="primary" onClick={resetAndReload}>
+            Сбросить локальные данные и обновить
+          </button>
+        </section>
+      </main>
+    )
+  }
+}
+
 function Platform() {
   const [db, set] = useState(() => repo.load()),
     [url, route] = useState(location.pathname)
@@ -32,7 +71,9 @@ function Platform() {
   const plant = db.plants.find((p) => p.speciesId === id)
   const book = page === 'watch' ? db.books.find((b) => b.id === id && b.owner === user?.id) : undefined
   useEffect(() => {
-    const sync = () => set(repo.load()),
+    const sync = (event: StorageEvent) => {
+        if (!repo.temporary && (event.key === repo.key || event.key === null)) set(() => repo.load())
+      },
       back = () => route(location.pathname)
     window.addEventListener('storage', sync)
     window.addEventListener('popstate', back)
@@ -49,7 +90,9 @@ function Platform() {
     window.scrollTo(0, 0)
   }, [path])
   useEffect(() => {
-    const clean = Array.from(document.querySelectorAll<HTMLElement>('.links,.tabs')).map(followActive)
+    const clean = Array.from(document.querySelectorAll<HTMLElement>('.links,.tabs:not(.editorial)')).map(
+      followActive,
+    )
     return () => clean.forEach((fn) => fn())
   }, [path, user?.id])
   useEffect(() => {
@@ -76,7 +119,7 @@ function Platform() {
     function press(e: Event) {
       if (!(e.target instanceof Element)) return
       const node = e.target.closest(
-        '.switch button,.game label,.step,.game input,.game select,.primary,.tabs button',
+        '.switch button,.game fieldset > label,.step,.game input[type=radio],.primary,.tabs button',
       )
       if (node) animate(node, { scale: [0.965, 1], ease: bounce })
     }
@@ -164,13 +207,20 @@ function Platform() {
           </button>
         </div>
       </header>
+      {repo.temporary && (
+        <p className="wrap" role="status">
+          Хранилище недоступно. Изменения сохранятся только до перезагрузки страницы.
+        </p>
+      )}
       <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id}>
         {!page ? (
           <Landing {...app} theme={theme} showJury={() => drawer.current?.showModal()} />
         ) : page === 'auth' ? (
           <Auth {...app} />
         ) : page === 'teacher' ? (
-          <Teacher {...app} />
+          <Suspense fallback={<p role="status">Открываем кабинет…</p>}>
+            <Teacher {...app} />
+          </Suspense>
         ) : page === 'plant' && plant ? (
           <Card {...app} plant={plant} />
         ) : page === 'my-plants' ? (
@@ -207,7 +257,11 @@ function Platform() {
               </div>
               <div className="row">
                 {Object.entries(threats).map(([k, label]) => (
-                  <button key={k} onClick={() => present(trigger(book, k as keyof typeof threats))}>
+                  <button
+                    key={k}
+                    disabled={book.done.includes(book.stageId)}
+                    onClick={() => present(trigger(book, k as keyof typeof threats))}
+                  >
                     {label}
                   </button>
                 ))}
@@ -234,4 +288,8 @@ function Platform() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<Platform />)
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <Platform />
+  </ErrorBoundary>,
+)

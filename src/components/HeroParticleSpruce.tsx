@@ -3,7 +3,9 @@ import { animate, spring } from 'animejs'
 
 import { useReduced } from './motion'
 import { mountOrbit } from './orbit'
+import { asset } from '../assets/speciesAssets'
 
+const clampPitch = (x: number) => Math.max(-1.16, Math.min(0.38, x))
 const stages = [
   'Посадка семени',
   'Прорастание семени',
@@ -14,15 +16,31 @@ const stages = [
 ]
 export function HeroParticleSpruce() {
   const [stage, set] = useState(6)
-  const button = useRef<HTMLButtonElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [fallback, setFallback] = useState(false)
+  const [toolsOpen, showTools] = useState(false)
+  const tools = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!toolsOpen) return
+    function dismiss(e: PointerEvent) {
+      if (!tools.current?.contains(e.target as Node)) showTools(false)
+    }
+    document.addEventListener('pointerdown', dismiss, true)
+    return () => document.removeEventListener('pointerdown', dismiss, true)
+  }, [toolsOpen])
   const off = useReduced()
-  const sculpture = useRef<ReturnType<typeof mountOrbit> | null>(null)
+  const sculpture = useRef<ReturnType<typeof mountOrbit>>(null)
   const rotation = useRef({ x: -0.22, y: 0 })
   const drag = useRef({ id: -1, x: 0, y: 0, time: 0, vx: 0, vy: 0, travel: 0 })
   const inertia = useRef<ReturnType<typeof animate> | null>(null)
   useEffect(() => {
-    const engine = mountOrbit(button.current!.querySelector('canvas')!, rotation.current, off, stage)
+    if (!canvas.current) return
+    const engine = mountOrbit(canvas.current, rotation.current, off, stage)
     sculpture.current = engine
+    if (!engine) {
+      setFallback(true)
+      return
+    }
     return () => {
       engine.stop()
       inertia.current?.cancel()
@@ -31,6 +49,15 @@ export function HeroParticleSpruce() {
   function choose(n: number) {
     set(n)
     sculpture.current?.morph(n)
+  }
+  function tilt(delta: number) {
+    inertia.current?.cancel()
+    const r = rotation.current
+    const to = delta ? { x: clampPitch(r.x + delta), y: r.y } : { x: -0.22, y: 0 }
+    if (off) {
+      Object.assign(r, to)
+      sculpture.current?.morph(stage)
+    } else inertia.current = animate(r, { ...to, duration: 280, ease: 'outCubic' })
   }
   function finish(e: React.PointerEvent<HTMLButtonElement>) {
     const d = drag.current
@@ -42,23 +69,24 @@ export function HeroParticleSpruce() {
     const r = rotation.current
     const drift = Math.max(0, 1 - (e.timeStamp - d.time) / 120) * 155
     inertia.current = animate(r, {
-      x: r.x + d.vx * drift,
+      x: clampPitch(r.x + d.vx * drift),
       y: r.y + d.vy * drift,
-      ease: spring({ stiffness: 58, damping: 13 }),
+      ease: spring({ stiffness: 58, damping: 16 }),
     })
   }
   return (
     <div className="showcase">
       <button
-        ref={button}
         className="orbit"
         aria-label="Следующая стадия роста ели"
         data-stage={stage}
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return
+          if (fallback || !e.isPrimary || e.button !== 0) return
           inertia.current?.cancel()
-          e.currentTarget.setPointerCapture(e.pointerId)
-          e.currentTarget.dataset.drag = ''
+          if (e.pointerType !== 'touch') {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            e.currentTarget.dataset.drag = ''
+          }
           drag.current = {
             id: e.pointerId,
             x: e.clientX,
@@ -77,12 +105,18 @@ export function HeroParticleSpruce() {
             const dx = e.clientX - d.x,
               dy = e.clientY - d.y,
               dt = Math.max(8, e.timeStamp - d.time)
+            if (e.pointerType === 'touch' && !el.hasAttribute('data-drag')) {
+              if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return
+              el.setPointerCapture(e.pointerId)
+              el.dataset.drag = ''
+            }
             d.travel += Math.hypot(dx, dy)
             if (!off) {
               const factor = 5 / el.clientWidth
               rotation.current.y += dx * factor
-              rotation.current.x -= dy * factor
-              d.vx = Math.max(-0.012, Math.min(0.012, (-dy * factor) / dt))
+              const pitch = factor * (e.pointerType === 'touch' ? 1.35 : 1)
+              rotation.current.x = clampPitch(rotation.current.x - dy * pitch)
+              d.vx = Math.max(-0.012, Math.min(0.012, (-dy * pitch) / dt))
               d.vy = Math.max(-0.012, Math.min(0.012, (dx * factor) / dt))
             }
             d.x = e.clientX
@@ -97,8 +131,50 @@ export function HeroParticleSpruce() {
           if (e.detail === 0 || drag.current.travel < 5) choose((stage % 6) + 1)
         }}
       >
-        <canvas className="pollen" aria-hidden="true" />
+        {fallback ? (
+          <img alt="" draggable={false} src={asset('picea-abies', stage)} />
+        ) : (
+          <canvas ref={canvas} className="pollen" aria-hidden="true" />
+        )}
       </button>
+      {!fallback && (
+        <div
+          className="tilt"
+          ref={tools}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              showTools(false)
+              tools.current?.querySelector('button')?.focus()
+            }
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) showTools(false)
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Наклон модели"
+            aria-expanded={toolsOpen}
+            aria-controls="tilt-controls"
+            onClick={() => showTools(!toolsOpen)}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M21 19H4L19 4M13 19a9 9 0 0 0-2.6-6.4" />
+            </svg>
+          </button>
+          <div id="tilt-controls" role="group" aria-label="Управление наклоном" inert={!toolsOpen}>
+            <button aria-label="Наклонить вверх" onClick={() => tilt(0.32)}>
+              ↑
+            </button>
+            <button aria-label="Сбросить наклон" onClick={() => tilt(0)}>
+              ↺
+            </button>
+            <button aria-label="Наклонить вниз" onClick={() => tilt(-0.32)}>
+              ↓
+            </button>
+          </div>
+        </div>
+      )}
       <div className="stage-rail" role="group" aria-label="Стадии роста">
         {stages.map((s, i) => (
           <button
@@ -112,9 +188,11 @@ export function HeroParticleSpruce() {
           </button>
         ))}
       </div>
-      <div className="gesture" aria-live="polite">
-        <span className="sr-only">{stages[stage - 1]}</span>Потяните, чтобы вращать · Нажмите, чтобы вырастить
-        · 01–06
+      <span className="sr-only" aria-live="polite">
+        {stages[stage - 1]}
+      </span>
+      <div className="gesture">
+        {!fallback && 'Тяните для вращения · '}Нажмите для роста · <b>01–06</b>
       </div>
     </div>
   )

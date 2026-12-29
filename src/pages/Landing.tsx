@@ -1,3 +1,4 @@
+import { Choice, numbered } from '../components/Choice'
 import { useEffect, useRef, useState } from 'react'
 import { asset } from '../assets/speciesAssets'
 import { Icon } from '../components/Icon'
@@ -21,7 +22,7 @@ const tiles = [
   ['6 стадий роста ели', 'От крылатого семени до дерева с шишками'],
   ['Карта ареалов мира', 'Природные ареалы и места выращивания'],
   ['5 форматов мини-игр', 'Тест · Соответствие · Группировка · Порядок · Кроссворд'],
-  ['6 угроз природы', 'Град · Переувлажнение · Вредители · Болезнь · Гниль · Вырубка'],
+  ['7 угроз природы', 'Град · Засуха · Переувлажнение · Вредители · Болезнь · Гниль · Вырубка'],
   ['2 × 2 независимых режима', 'Виртуальное или реальное время × игровой или реалистичный уход'],
   ['Кабинет преподавателя', 'Прогресс групп и материалы для каждого этапа'],
 ]
@@ -53,14 +54,7 @@ function SettingsPreview({ plant }: { plant: Plant }) {
         ['Место посадки', ...plant.habitats],
         ['Субстрат', ...soils(plant)],
       ].map(([label, ...options]) => (
-        <label key={label}>
-          {label}
-          <select>
-            {options.map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-        </label>
+        <Choice key={label} label={label} options={numbered(options)} />
       ))}
     </div>
   )

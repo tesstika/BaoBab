@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { animate } from 'animejs'
 import { asset } from '../assets/speciesAssets'
 import { plates } from '../content/plates'
+import { SoilCutaway } from './SoilCutaway'
+import { conditions } from '../domain/conditions'
 import { soils, type Plant, type Settings } from '../domain/platform'
 import { bounce, useReduced } from './motion'
 
@@ -61,6 +63,15 @@ export function Specimen({ plant: p, settings }: { plant: Plant; settings: Setti
                 src={s.image ?? asset(p.speciesId, i + 1)}
               />
             ))}
+            {settings.soil !== 0 && !p.stages[index].image && (
+              <SoilCutaway
+                source={asset(p.speciesId, index + 1)}
+                species={p.speciesId}
+                stage={index + 1}
+                medium={conditions({ ...settings, speciesId: p.speciesId }).ground}
+                style={previewStyle(p.speciesId, index + 1)}
+              />
+            )}
           </div>
           <div className="glass">
             <span>{p.latin}</span>

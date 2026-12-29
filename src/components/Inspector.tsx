@@ -6,6 +6,7 @@ import { Icon } from './Icon'
 import { notes } from '../content/organNotes'
 
 type Props = {
+  cutaway?: React.ReactNode
   seed: boolean
   source: string
   title: string
@@ -13,7 +14,7 @@ type Props = {
   organs: [string, number, number, string][]
   close: () => void
 }
-export default function Inspector({ seed, source, title, latin, organs, close }: Props) {
+export default function Inspector({ seed, source, title, latin, organs, close, cutaway }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [lens, toggle] = useState(false)
   const [focus, choose] = useState(-1)
@@ -65,6 +66,7 @@ export default function Inspector({ seed, source, title, latin, organs, close }:
   const image = (
     <div className="study-image">
       <img alt={title} draggable={false} src={source} />
+      {cutaway}
       {organ && (
         <i className="focus-mark" style={{ left: organ[1] + '%', top: organ[2] + '%', scale: 1 / view.k }} />
       )}
@@ -150,6 +152,7 @@ export default function Inspector({ seed, source, title, latin, organs, close }:
                 >
                   <div className="study-image">
                     <img alt="" src={source} draggable={false} />
+                    {cutaway}
                   </div>
                 </div>
                 <i />

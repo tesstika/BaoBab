@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useReducer, useState, type Dispatch } from 'react'
 import { spruce } from '../../src/content'
+import { createId } from '../../src/domain/id'
 import { simulation, start, type Action } from '../../src/domain/simulation'
 import type { JuryDemoState, PlantObservation, Stage, Substrate } from '../../src/domain/types'
 import { Icon } from './Icon'
@@ -131,7 +132,7 @@ function App() {
       {panelOpen && <div className="wrap presenter">
         {stages.slice(3).map((s, i) => <button key={s.stageId} disabled={storm} aria-pressed={s === stage} onClick={() => jump(s)}>Этап {i + 4}</button>)}
         <button onClick={() => dispatch(p.event ? { type: 'clear', eventId: p.event.id, now: Date.now() }
-          : { type: 'hail', eventId: crypto.randomUUID(), attemptId: crypto.randomUUID(), now: Date.now() })}>
+          : { type: 'hail', eventId: createId(), attemptId: createId(), now: Date.now() })}>
           {storm ? 'Остановить град' : 'Вызвать град'}
         </button>
         <button disabled={storm || !p.fertilizer || p.health === 100} onClick={() => dispatch({ type: 'fertilize' })}>Удобрить</button>
