@@ -1,9 +1,10 @@
 import { animate } from 'animejs'
+import { context2D } from './canvas'
 import { reduced } from './motion'
 
 // One canvas per mounted storm. Static rendering uses the same particles at rest.
 export function hail(canvas: HTMLCanvasElement, moving: boolean, kind: string) {
-  const ctx = canvas.getContext('2d')
+  const ctx = context2D(canvas)
   if (!ctx) return () => {}
   const context = ctx
   const particles = Array.from({ length: moving ? 132 : 52 }, (_, i) => ({

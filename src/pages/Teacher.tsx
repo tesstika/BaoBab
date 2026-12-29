@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { createId } from '../domain/id'
 import { groups, type App } from '../services/storage'
 import {
   engines,
@@ -345,7 +346,7 @@ function CatalogEditor({ db, save }: App) {
               region: '',
               lat: 0,
               lon: 0,
-              speciesId: crypto.randomUUID(),
+              speciesId: createId(),
               habitats: ['Открытый участок', 'Питомник', 'Тень'],
               soil: 'Суглинок',
               stages: [lesson(0)],

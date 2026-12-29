@@ -1,3 +1,5 @@
+import { context2D } from './canvas'
+
 // The cloud has a fixed topology. Every index has a destination in every
 // life stage, including the soil and spores, so mid-flight reversals are safe.
 const tau = Math.PI * 2
@@ -198,7 +200,9 @@ export function mountOrbit(
   off: boolean,
   stage: number,
 ) {
-  const ctx = canvas.getContext('2d')!
+  const context = context2D(canvas)
+  if (!context) return null
+  const ctx = context
 
   // Cache short pigment ramps by index to avoid constructing CSS colors per frame.
   const ramps = colors.flatMap((from) =>

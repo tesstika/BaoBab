@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useRef, useState } from 'react'
-import { LocalRepository, guard, type App, type PlatformRepository } from '../services/storage'
+import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { LocalRepository, guard, type App } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
 import { Icon } from '../components/Icon'
 import { Landing } from '../pages/Landing'
@@ -10,7 +10,7 @@ import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
 import { Teacher } from '../pages/Teacher'
-import { Brand, ThemeSwitch, useTheme } from '../components/Brand'
+import { Brand, ThemeSwitch, themeKey, useTheme } from '../components/Brand'
 import './atlas.css'
 import './platform.css'
 import './diorama.css'
@@ -18,7 +18,44 @@ import './exhibition.css'
 import './landing.css'
 import './studio.css'
 import './teacher.css'
-const repo: PlatformRepository = new LocalRepository(localStorage)
+const repo = new LocalRepository()
+
+function resetAndReload() {
+  for (const key of [repo.key, themeKey]) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      // Reload even if this browser blocks access to storage.
+    }
+  }
+  location.replace('/')
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <main className="wrap room">
+        <section className="auth folio study">
+          <div className="eyebrow">BaoBab</div>
+          <h1>Не удалось открыть страницу</h1>
+          <p>
+            Попробуйте обновить страницу. Если ошибка повторится, можно сбросить данные BaoBab. Локальные
+            аккаунты и наблюдения будут удалены.
+          </p>
+          <button className="primary" onClick={resetAndReload}>
+            Сбросить локальные данные и обновить
+          </button>
+        </section>
+      </main>
+    )
+  }
+}
+
 function Platform() {
   const [db, set] = useState(() => repo.load()),
     [url, route] = useState(location.pathname)
@@ -32,7 +69,9 @@ function Platform() {
   const plant = db.plants.find((p) => p.speciesId === id)
   const book = page === 'watch' ? db.books.find((b) => b.id === id && b.owner === user?.id) : undefined
   useEffect(() => {
-    const sync = () => set(repo.load()),
+    const sync = (event: StorageEvent) => {
+        if (!repo.temporary && (event.key === repo.key || event.key === null)) set(() => repo.load())
+      },
       back = () => route(location.pathname)
     window.addEventListener('storage', sync)
     window.addEventListener('popstate', back)
@@ -164,6 +203,11 @@ function Platform() {
           </button>
         </div>
       </header>
+      {repo.temporary && (
+        <p className="wrap" role="status">
+          Хранилище недоступно. Изменения сохранятся только до перезагрузки страницы.
+        </p>
+      )}
       <main className={page ? 'wrap room ' + page : 'landing'} key={path + user?.id}>
         {!page ? (
           <Landing {...app} theme={theme} showJury={() => drawer.current?.showModal()} />
@@ -234,4 +278,8 @@ function Platform() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<Platform />)
+createRoot(document.getElementById('root')!).render(
+  <ErrorBoundary>
+    <Platform />
+  </ErrorBoundary>,
+)

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createId } from '../domain/id'
 import { groups, demos, passwordHash, type App } from '../services/storage'
 export function Auth({ db, save }: App) {
   const [register, toggle] = useState(false),
@@ -34,7 +35,7 @@ export function Auth({ db, save }: App) {
           if (register) {
             if (u) return set('Этот адрес уже зарегистрирован.')
             if (!field('name')) return set('Укажите имя.')
-            const id = crypto.randomUUID()
+            const id = createId()
             save(
               {
                 users: [

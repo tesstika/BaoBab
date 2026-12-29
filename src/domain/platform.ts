@@ -1,4 +1,5 @@
 import type { TimeMode, DifficultyMode, EventKind, AdverseEvent, VersionedContent } from './types'
+import { createId } from './id'
 
 export const threats = {
   hail: 'Град',
@@ -85,7 +86,7 @@ export function observe(
   p: Plant,
   owner: string,
   settings: Settings,
-  id = String(crypto.randomUUID()),
+  id = createId(),
 ): RecordBook {
   const stageId = p.stages[0].stageId
   return {
@@ -119,7 +120,7 @@ export function trigger(r: RecordBook, kind: EventKind, now = Date.now()): Recor
   return {
     ...r,
     notice: '',
-    event: { stageId: r.stageId, kind, id: crypto.randomUUID(), deadline: now + responseMs(r) },
+    event: { stageId: r.stageId, kind, id: createId(), deadline: now + responseMs(r) },
   }
 }
 export function jump(r: RecordBook, id: string): RecordBook {

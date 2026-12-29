@@ -3,6 +3,7 @@ import { animate, spring } from 'animejs'
 
 import { useReduced } from './motion'
 import { mountOrbit } from './orbit'
+import { asset } from '../assets/speciesAssets'
 
 const stages = [
   'Посадка семени',
@@ -14,15 +15,21 @@ const stages = [
 ]
 export function HeroParticleSpruce() {
   const [stage, set] = useState(6)
-  const button = useRef<HTMLButtonElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [fallback, setFallback] = useState(false)
   const off = useReduced()
-  const sculpture = useRef<ReturnType<typeof mountOrbit> | null>(null)
+  const sculpture = useRef<ReturnType<typeof mountOrbit>>(null)
   const rotation = useRef({ x: -0.22, y: 0 })
   const drag = useRef({ id: -1, x: 0, y: 0, time: 0, vx: 0, vy: 0, travel: 0 })
   const inertia = useRef<ReturnType<typeof animate> | null>(null)
   useEffect(() => {
-    const engine = mountOrbit(button.current!.querySelector('canvas')!, rotation.current, off, stage)
+    if (!canvas.current) return
+    const engine = mountOrbit(canvas.current, rotation.current, off, stage)
     sculpture.current = engine
+    if (!engine) {
+      setFallback(true)
+      return
+    }
     return () => {
       engine.stop()
       inertia.current?.cancel()
@@ -50,12 +57,11 @@ export function HeroParticleSpruce() {
   return (
     <div className="showcase">
       <button
-        ref={button}
         className="orbit"
         aria-label="Следующая стадия роста ели"
         data-stage={stage}
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0) return
+          if (fallback || !e.isPrimary || e.button !== 0) return
           inertia.current?.cancel()
           e.currentTarget.setPointerCapture(e.pointerId)
           e.currentTarget.dataset.drag = ''
@@ -97,7 +103,11 @@ export function HeroParticleSpruce() {
           if (e.detail === 0 || drag.current.travel < 5) choose((stage % 6) + 1)
         }}
       >
-        <canvas className="pollen" aria-hidden="true" />
+        {fallback ? (
+          <img alt="" draggable={false} src={asset('picea-abies', stage)} />
+        ) : (
+          <canvas ref={canvas} className="pollen" aria-hidden="true" />
+        )}
       </button>
       <div className="stage-rail" role="group" aria-label="Стадии роста">
         {stages.map((s, i) => (
@@ -113,8 +123,8 @@ export function HeroParticleSpruce() {
         ))}
       </div>
       <div className="gesture" aria-live="polite">
-        <span className="sr-only">{stages[stage - 1]}</span>Потяните, чтобы вращать · Нажмите, чтобы вырастить
-        · 01–06
+        <span className="sr-only">{stages[stage - 1]}</span>
+        {!fallback && 'Потяните, чтобы вращать · '}Нажмите, чтобы вырастить · 01–06
       </div>
     </div>
   )

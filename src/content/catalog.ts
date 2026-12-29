@@ -1,4 +1,5 @@
 import { spruce } from './index'
+import { createId } from '../domain/id'
 import type { Game, Plant, Lesson } from '../domain/platform'
 import type { EventKind } from '../domain/types'
 export function quiz(prompt: string, options: string[], correct: number, explanation: string): Game {
@@ -64,7 +65,7 @@ const kinds: EventKind[] = ['rot', 'overwatering', 'pests', 'hail', 'disease', '
 export function lesson(i: number): Lesson {
   const kind = kinds[i % 6]
   return {
-    stageId: crypto.randomUUID(),
+    stageId: createId(),
     title: 'Этап ' + (i + 1),
     theory: '',
     focus: 'Проследите, как меняется растение.',
