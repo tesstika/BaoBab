@@ -5,6 +5,7 @@ import { useReduced } from './motion'
 import { mountOrbit } from './orbit'
 import { asset } from '../assets/speciesAssets'
 
+const clampPitch = (x: number) => Math.max(-1.16, Math.min(0.38, x))
 const stages = [
   'Посадка семени',
   'Прорастание семени',
@@ -39,6 +40,15 @@ export function HeroParticleSpruce() {
     set(n)
     sculpture.current?.morph(n)
   }
+  function tilt(delta: number) {
+    inertia.current?.cancel()
+    const r = rotation.current
+    const to = delta ? { x: clampPitch(r.x + delta), y: r.y } : { x: -0.22, y: 0 }
+    if (off) {
+      Object.assign(r, to)
+      sculpture.current?.morph(stage)
+    } else inertia.current = animate(r, { ...to, duration: 280, ease: 'outCubic' })
+  }
   function finish(e: React.PointerEvent<HTMLButtonElement>) {
     const d = drag.current
     if (d.id !== e.pointerId) return
@@ -49,9 +59,9 @@ export function HeroParticleSpruce() {
     const r = rotation.current
     const drift = Math.max(0, 1 - (e.timeStamp - d.time) / 120) * 155
     inertia.current = animate(r, {
-      x: r.x + d.vx * drift,
+      x: clampPitch(r.x + d.vx * drift),
       y: r.y + d.vy * drift,
-      ease: spring({ stiffness: 58, damping: 13 }),
+      ease: spring({ stiffness: 58, damping: 16 }),
     })
   }
   return (
@@ -63,8 +73,10 @@ export function HeroParticleSpruce() {
         onPointerDown={(e) => {
           if (fallback || !e.isPrimary || e.button !== 0) return
           inertia.current?.cancel()
-          e.currentTarget.setPointerCapture(e.pointerId)
-          e.currentTarget.dataset.drag = ''
+          if (e.pointerType !== 'touch') {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            e.currentTarget.dataset.drag = ''
+          }
           drag.current = {
             id: e.pointerId,
             x: e.clientX,
@@ -83,12 +95,18 @@ export function HeroParticleSpruce() {
             const dx = e.clientX - d.x,
               dy = e.clientY - d.y,
               dt = Math.max(8, e.timeStamp - d.time)
+            if (e.pointerType === 'touch' && !el.hasAttribute('data-drag')) {
+              if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return
+              el.setPointerCapture(e.pointerId)
+              el.dataset.drag = ''
+            }
             d.travel += Math.hypot(dx, dy)
             if (!off) {
               const factor = 5 / el.clientWidth
               rotation.current.y += dx * factor
-              rotation.current.x -= dy * factor
-              d.vx = Math.max(-0.012, Math.min(0.012, (-dy * factor) / dt))
+              const pitch = factor * (e.pointerType === 'touch' ? 1.35 : 1)
+              rotation.current.x = clampPitch(rotation.current.x - dy * pitch)
+              d.vx = Math.max(-0.012, Math.min(0.012, (-dy * pitch) / dt))
               d.vy = Math.max(-0.012, Math.min(0.012, (dx * factor) / dt))
             }
             d.x = e.clientX
@@ -109,6 +127,19 @@ export function HeroParticleSpruce() {
           <canvas ref={canvas} className="pollen" aria-hidden="true" />
         )}
       </button>
+      {!fallback && (
+        <div className="tilt" role="group" aria-label="Наклон модели">
+          <button aria-label="Наклонить вверх" onClick={() => tilt(0.32)}>
+            ↑
+          </button>
+          <button aria-label="Сбросить наклон" onClick={() => tilt(0)}>
+            ↺
+          </button>
+          <button aria-label="Наклонить вниз" onClick={() => tilt(-0.32)}>
+            ↓
+          </button>
+        </div>
+      )}
       <div className="stage-rail" role="group" aria-label="Стадии роста">
         {stages.map((s, i) => (
           <button
@@ -124,7 +155,7 @@ export function HeroParticleSpruce() {
       </div>
       <div className="gesture" aria-live="polite">
         <span className="sr-only">{stages[stage - 1]}</span>
-        {!fallback && 'Потяните, чтобы вращать · '}Нажмите, чтобы вырастить · 01–06
+        {!fallback && 'Тяните для вращения · '}Нажмите для роста · <b>01–06</b>
       </div>
     </div>
   )

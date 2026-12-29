@@ -81,7 +81,7 @@ it('distinguishes real and virtual deadlines, scales damage, expires once', () =
   expect(tick(expired, s, 91000)).toBe(expired)
   const strict = trigger({ ...r, timeMode: 'real', difficultyMode: 'realistic', soil: 2 }, 'rot', 1000)
   expect(strict.event?.deadline).toBe(1000 + 86400000 * 0.8)
-  expect(finish(strict, s, 'failed', 1001).health).toBe(70)
+  expect(finish(strict, s, 'failed', 1001).health).toBe(68)
 })
 
 it('keeps individually locked stages closed on student navigation', () => {

@@ -1,3 +1,4 @@
+import { Choice } from '../components/Choice'
 import { useState } from 'react'
 import { createId } from '../domain/id'
 import { groups, demos, passwordHash, type App } from '../services/storage'
@@ -65,14 +66,7 @@ export function Auth({ db, save }: App) {
               Имя и фамилия
               <input required name="name" />
             </label>
-            <label>
-              Группа
-              <select name="group">
-                {groups.map((g) => (
-                  <option key={g}>{g}</option>
-                ))}
-              </select>
-            </label>
+            <Choice label="Группа" name="group" options={groups.map((g) => [g, g])} />
           </>
         )}
         <label>

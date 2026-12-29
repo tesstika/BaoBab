@@ -88,12 +88,42 @@ async function check(viewport, theme, restriction) {
     await screen('storm', '.scene.storm')
   } else {
     await page.locator('.pollen[data-particles="3800"]').waitFor()
+    const pins = page.locator('.range-preview .map button')
+    assert.deepEqual(await pins.allTextContents(), ['01', '02', '03', '04'])
+    assert.equal(await page.locator('.range-preview .map [data-lit=true]').count(), 1)
     if (mobile) {
       const session = await page.context().newCDPSession(page)
       const orbit = page.locator('.orbit')
       await orbit.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       const before = await page.evaluate(() => scrollY)
       const { x, y, width, height } = await orbit.boundingBox()
+      const angles = () =>
+        page.locator('.pollen').evaluate((el) => el.dataset.rotation.split(',').map(Number))
+      const [yaw, pitch] = await angles()
+      for (const [i, [dx, dy]] of [
+        [0, 0],
+        [22, 2],
+        [55, 5],
+        [68, 16],
+        [70, 48],
+        [72, 128],
+      ].entries()) {
+        await session.send('Input.dispatchTouchEvent', {
+          type: i === 0 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: x + width / 3 + dx, y: y + height / 3 + dy }],
+        })
+        await page.waitForTimeout(24)
+      }
+      await page.waitForTimeout(160)
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await page.waitForTimeout(300)
+      run.drag = await angles()
+      assert(Math.abs(run.drag[0] - yaw) > 0.3 && Math.abs(run.drag[1] - pitch) > 0.3)
+      assert(run.drag[1] >= -1.17 && run.drag[1] <= 0.39)
+      assert.equal(await page.evaluate(() => scrollY), before)
+      await page.getByLabel('Сбросить наклон').tap()
+      await page.waitForTimeout(350)
+      assert.deepEqual(await angles(), [0, -0.22])
       for (let i = 0; i <= 8; i++) {
         await session.send('Input.dispatchTouchEvent', {
           type: i === 0 ? 'touchStart' : 'touchMove',

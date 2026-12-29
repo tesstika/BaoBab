@@ -26,17 +26,11 @@ export function scrollMotion(root: HTMLElement, off: boolean, highlight: (index:
       })
   const tracks = off
     ? []
-    : Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'), (anchor) => {
-        const animation = animate(Array.from(anchor.children), {
-          autoplay: false,
-          opacity: [0.04, 1],
-          translateY: [42, 0],
-          duration: 800,
-          delay: stagger(96),
-          ease: 'outQuad',
-        })
-        return { anchor, animation, previous: -1 }
-      })
+    : Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'), (anchor) => ({
+        anchor,
+        children: Array.from(anchor.children) as HTMLElement[],
+        previous: Infinity,
+      }))
   let frame = 0,
     current = -1
   function sync() {
@@ -51,13 +45,20 @@ export function scrollMotion(root: HTMLElement, off: boolean, highlight: (index:
       highlight(active)
     }
     const exit = Math.max(0, Math.min(1, window.scrollY / (height * 0.65)))
-    const positions = tracks.map(({ anchor }) => anchor.getBoundingClientRect().top)
+    const positions = tracks.map(({ anchor }) => anchor.getBoundingClientRect())
     opening?.seek(exit * opening.duration)
-    tracks.forEach((t, i) => {
-      const progress = Math.min(1, Math.max(0, (height - positions[i]) / (height * 0.29)))
-      if (t.previous !== progress) {
-        t.animation.seek(progress * t.animation.duration)
-        t.previous = progress
+    tracks.forEach(({ children, previous }, i) => {
+      const rect = positions[i]
+      // Read the nearest edge of a stationary box. The centre of a tall section stays visible.
+      const distance = Math.min(height - rect.top, rect.bottom)
+      const span = height * 0.28
+      const t = Math.max(0, Math.min(1, distance / span))
+      const offset = (1 - t * t * (3 - 2 * t)) * (rect.bottom < height - rect.top ? -1 : 1)
+      if ((Math.abs(previous - offset) < 0.001 && offset !== 0) || previous === offset) return
+      tracks[i].previous = offset
+      for (const child of children) {
+        child.style.opacity = String(1 - 0.95 * Math.abs(offset))
+        child.style.transform = offset === 0 ? '' : 'translateY(' + offset * 32 + 'px)'
       }
     })
   }
@@ -77,6 +78,10 @@ export function scrollMotion(root: HTMLElement, off: boolean, highlight: (index:
     window.removeEventListener('resize', queue)
     intro?.revert()
     opening?.revert()
-    tracks.forEach((t) => t.animation.revert())
+    for (const { children } of tracks)
+      for (const child of children) {
+        child.style.removeProperty('opacity')
+        child.style.removeProperty('transform')
+      }
   }
 }

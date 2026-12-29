@@ -1,3 +1,5 @@
+import { Conditions } from '../components/Conditions'
+import { Choice, numbered } from '../components/Choice'
 import { Health } from '../components/Health'
 import { Specimen } from '../components/Specimen'
 import { useEffect, useState } from 'react'
@@ -5,7 +7,6 @@ import { WorldMap } from '../components/Map'
 import { Icon } from '../components/Icon'
 import { asset } from '../assets/speciesAssets'
 import {
-  responseMs,
   lessons,
   observe,
   soils,
@@ -154,26 +155,18 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
               ? 'Требовательный уход. Условия влияют на время реакции, штрафы выше.'
               : 'Щадящий уход. Доступны подсказки, штрафы ниже.'}
           </small>
-          <label>
-            Место посадки и условия среды
-            <select value={cfg.habitat} onChange={(e) => set({ ...cfg, habitat: +e.target.value })}>
-              {p.habitats.map((h, i) => (
-                <option key={h} value={i}>
-                  {h}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Субстрат / корневая среда
-            <select value={cfg.soil} onChange={(e) => set({ ...cfg, soil: +e.target.value })}>
-              {soils(p).map((h, i) => (
-                <option key={h} value={i}>
-                  {h}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Choice
+            label="Место посадки и условия среды"
+            options={numbered(p.habitats)}
+            value={cfg.habitat}
+            onChange={(v) => set({ ...cfg, habitat: +v })}
+          />
+          <Choice
+            label="Субстрат / корневая среда"
+            options={numbered(soils(p))}
+            value={cfg.soil}
+            onChange={(v) => set({ ...cfg, soil: +v })}
+          />
           <aside>
             <Icon name="care" />
             <div>
@@ -192,9 +185,9 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
                   'Опытная среда. Контролируйте питание и аэрацию раствора.',
                 ][cfg.soil]
               }{' '}
-              На реакцию отводится {responseTime(cfg)}.
             </div>
           </aside>
+          <Conditions settings={cfg} speciesId={p.speciesId} lesson={p.stages[0]} />
           <button className="primary" onClick={start}>
             Начать наблюдение <Icon name="arrow" />
           </button>
@@ -202,11 +195,6 @@ export function Card({ db, plant: p, user, save }: App & { plant: Plant }) {
       </div>
     </>
   )
-}
-function responseTime(s: Settings) {
-  return s.timeMode === 'real'
-    ? (responseMs(s) / 3600000).toLocaleString('ru') + ' ч'
-    : responseMs(s) / 1000 + ' с'
 }
 export function Tags({ p, b }: { p: Plant; b: RecordBook }) {
   return (

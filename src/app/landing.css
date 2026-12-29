@@ -155,6 +155,26 @@ main.landing {
 [data-theme='light'] .orbit::after {
   background-size: 1px 15px;
 }
+.tilt {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 730px) {
+  .tilt {
+    display: grid;
+    position: absolute;
+    right: 8px;
+    top: 12%;
+    gap: 4px;
+  }
+  .tilt button {
+    width: 36px;
+    height: 38px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--strong);
+    font-size: 19px;
+  }
+}
 .stage-rail {
   display: flex;
   border: 1px solid var(--strong);
@@ -180,9 +200,9 @@ main.landing {
 }
 .cycle {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
   align-items: start;
-  gap: 7vw;
+  gap: 5vw;
   padding-block: 96px;
 }
 .guide {
@@ -250,7 +270,56 @@ main.landing {
   justify-items: center;
 }
 .range-preview .mini-atlas {
-  width: min(100%, 520px);
+  width: 100%;
+  background: var(--ocean);
+  border: 1px solid var(--strong);
+  padding-block: 8px;
+}
+.range-preview .map svg path:nth-child(3) {
+  stroke-width: 1.25;
+  opacity: 0.6;
+}
+.range-preview .map button {
+  width: 25px;
+  height: 25px;
+  font-size: 12px;
+  box-shadow: 0 0 0 2px var(--ocean);
+}
+[data-theme='dark'] .range-preview {
+  --land: #52624c;
+  --coast: #9ba186;
+}
+[data-theme='light'] .range-preview {
+  --land: #9ca78b;
+  --coast: #757e67;
+}
+.range-preview .map button[data-lit='true'] {
+  background: #e9b55b;
+  color: #1e1b14;
+  outline-color: #e9b55b;
+  outline-offset: 2px;
+}
+.range-preview .map button[data-lit='true']:after {
+  display: none;
+}
+.gesture b {
+  white-space: nowrap;
+  font-weight: inherit;
+}
+@media (max-width: 730px) {
+  .range-preview .mini-atlas {
+    width: calc(100% + 32px);
+    max-width: 100vw;
+  }
+  .range-preview .map button {
+    width: 18px;
+    height: 18px;
+    font-size: 9px;
+    border-width: 1px;
+  }
+  .range-preview .map svg path:nth-child(3) {
+    stroke-width: 1.55;
+  }
 }
 .range-preview > div:nth-child(2) {
   display: grid;
@@ -282,9 +351,6 @@ main.landing {
   gap: 24px;
   align-content: center;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.example-settings select {
-  background: var(--paper);
 }
 .trial {
   display: grid;

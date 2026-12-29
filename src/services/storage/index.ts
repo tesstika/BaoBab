@@ -1,5 +1,5 @@
 import { plants } from '../../content/catalog'
-import { jump, observe, type Plant, type RecordBook } from '../../domain/platform'
+import { jump, migrateProgress, observe, type Plant, type RecordBook } from '../../domain/platform'
 export interface User {
   id: string
   name: string
@@ -89,6 +89,11 @@ export class LocalRepository implements PlatformRepository {
     if (!raw) return this.reset()
     const db = JSON.parse(raw)
     if (db.schema !== 1) throw Error('Неизвестный формат архива')
+    const books = (db as Database).books
+    if (books.some((b) => b.progressVersion !== 2)) {
+      db.books = books.map(migrateProgress)
+      this.save(db)
+    }
     return db as Database
   }
   save(db: Database) {

@@ -427,19 +427,72 @@ summary {
 body:has(.wide) {
   overflow: hidden;
 }
+.cross-help {
+  font-size: 14px;
+  color: var(--muted);
+}
 .cross {
+  --border: #f1ddba;
+  --cell: #373832;
+  --letter: #fffaf0;
+  --active: #604719;
+  --line-active: #f5c561;
   display: grid;
   justify-content: center;
-  grid-template-columns: repeat(4, 36px);
-  gap: 2px;
+  grid-template-columns: repeat(4, 42px);
+  gap: 3px;
+  padding: 15px;
+  background: var(--paper);
+  border-block: 1px solid var(--strong);
+  margin: 12px 0 18px;
+}
+[data-theme='light'] .cross {
+  --border: #343927;
+  --cell: #fff;
+  --letter: #131d15;
+  --active: #1e563b;
+  --line-active: #173421;
+  background: #e9e3d5;
 }
 .cross b {
-  background: var(--wash);
-  color: var(--sage);
+  background: var(--cell);
+  color: var(--letter);
   display: grid;
   place-items: center;
-  height: 36px;
-  font: 19px var(--mono);
+  height: 42px;
+  position: relative;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 2px 3px #0002;
+  font: 21px var(--mono);
+  padding-top: 3px;
+}
+.cross small {
+  position: absolute;
+  left: 3px;
+  top: 1px;
+  font: 10px var(--mono);
+}
+.cross [data-word='true'] {
+  background: var(--active);
+  border-color: var(--line-active);
+  color: #fff9eb;
+}
+.cross [data-current='true'] {
+  background: var(--line-active);
+  box-shadow: inset 0 0 0 2px var(--cell);
+  color: var(--paper);
+}
+.clue b {
+  color: var(--action);
+  font: 15px var(--mono);
+  margin-right: 6px;
+}
+.game .clue input {
+  font: 18px var(--mono);
+  letter-spacing: 0.2em;
+}
+.game .clue[data-active='true'] input {
+  border-color: var(--action);
 }
 .material {
   max-width: 100%;

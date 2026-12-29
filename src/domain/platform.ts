@@ -1,8 +1,10 @@
+import { conditions } from './conditions'
 import type { TimeMode, DifficultyMode, EventKind, AdverseEvent, VersionedContent } from './types'
 import { createId } from './id'
 
 export const threats = {
   hail: 'Град',
+  drought: 'Засуха',
   overwatering: 'Переувлажнение',
   pests: 'Вредители',
   disease: 'Болезнь',
@@ -67,6 +69,8 @@ export interface RecordBook extends VersionedContent, Settings {
   stages: Lesson[]
   stageId: string
   unlocked: string[]
+  progressVersion?: 2
+  autoEvents?: number
   done: string[]
   health: number
   fertilizer: number
@@ -82,12 +86,7 @@ export const soils = (p: Plant) => [
   'Минерально-перлитный субстрат',
   'Гидропонный модуль',
 ]
-export function observe(
-  p: Plant,
-  owner: string,
-  settings: Settings,
-  id = createId(),
-): RecordBook {
+export function observe(p: Plant, owner: string, settings: Settings, id = createId()): RecordBook {
   const stageId = p.stages[0].stageId
   return {
     id,
@@ -97,6 +96,7 @@ export function observe(
     stages: p.stages,
     stageId,
     unlocked: [stageId],
+    progressVersion: 2,
     done: [],
     health: 100,
     fertilizer: 0,
@@ -113,15 +113,29 @@ export function lessons(p: Plant, r: RecordBook) {
 export const materials = (p: Plant, id: string) => p.materials.filter((m) => !m.stageId || m.stageId === id)
 const interval = (r: Settings) => (r.timeMode === 'real' ? 86400000 : 90000)
 export function responseMs(r: Settings) {
-  const risk = r.difficultyMode === 'realistic' ? (r.habitat + r.soil) * 0.1 : 0
-  return Math.round(interval(r) * (1 - risk))
+  return Math.round((interval(r) * conditions(r).time) / 100)
 }
 export function trigger(r: RecordBook, kind: EventKind, now = Date.now()): RecordBook {
+  if (r.done.includes(r.stageId)) return r
   return {
     ...r,
     notice: '',
     event: { stageId: r.stageId, kind, id: createId(), deadline: now + responseMs(r) },
   }
+}
+// Older saves and demo jumps could unlock every previous stage without recording completion.
+function completedThrough(r: RecordBook, index: number) {
+  return Array.from(
+    new Set([...(r.done ?? []), ...r.stages.slice(0, Math.max(0, index)).map((s) => s.stageId)]),
+  )
+}
+export function migrateProgress(r: RecordBook): RecordBook {
+  if (r.progressVersion === 2) return r
+  const done = completedThrough(
+    r,
+    r.stages.findIndex((s) => s.stageId === r.stageId),
+  )
+  return { ...r, progressVersion: 2, done, event: done.includes(r.stageId) ? undefined : r.event }
 }
 export function jump(r: RecordBook, id: string): RecordBook {
   const i = r.stages.findIndex((s) => s.stageId === id)
@@ -129,6 +143,7 @@ export function jump(r: RecordBook, id: string): RecordBook {
   return {
     ...r,
     stageId: id,
+    done: completedThrough(r, i),
     event: undefined,
     due: Date.now() + interval(r),
     notice: '',
@@ -138,7 +153,7 @@ export function jump(r: RecordBook, id: string): RecordBook {
 // Ordinary navigation must never reopen a stage locked by a teacher.
 export function visit(r: RecordBook, id: string): RecordBook {
   if (r.event || !r.unlocked.includes(id)) return r
-  return { ...jump(r, id), unlocked: r.unlocked }
+  return { ...r, stageId: id, due: Date.now() + interval(r), notice: '' }
 }
 export function evaluate(game: Game, values: string[]) {
   return (
@@ -146,7 +161,7 @@ export function evaluate(game: Game, values: string[]) {
     game.answers.every((v, i) => v.trim().toUpperCase() === values[i]?.trim().toUpperCase())
   )
 }
-export const cost = (r: Settings, s: Lesson) => s.penalty + (r.difficultyMode === 'realistic' ? 5 : 0)
+export const cost = (r: Settings, s: Lesson) => Math.max(0, s.penalty + conditions(r).damage)
 export function finish(
   r: RecordBook,
   s: Lesson,
@@ -154,10 +169,10 @@ export function finish(
   now = Date.now(),
   advance = true,
 ): RecordBook {
-  if (r.stageId !== s.stageId || (!r.event && r.done.includes(s.stageId))) return r
+  if (r.stageId !== s.stageId || r.done.includes(s.stageId)) return r
   if (r.event && now >= r.event.deadline) outcome = 'expired'
   const ok = outcome === 'success',
-    first = ok && advance && !r.done.includes(s.stageId)
+    first = ok && advance && (!r.event || r.event.kind === s.kind)
   const next = r.stages[r.stages.findIndex((t) => t.stageId === s.stageId) + 1]
   const gained = first ? s.reward : 0,
     lost = ok ? 0 : Math.min(r.health, cost(r, s))
@@ -180,13 +195,18 @@ export function finish(
 }
 export function tick(r: RecordBook, s: Lesson, now: number) {
   if (r.event) return now >= r.event.deadline ? finish(r, s, 'expired', now) : r
-  return now >= r.due && !r.done.includes(s.stageId) ? trigger(r, s.kind, now) : r
+  if (now < r.due || r.done.includes(s.stageId)) return r
+  // A repeatable four-event rotation keeps the lesson and both environmental risks in play.
+  const { primary, secondary } = conditions(r)
+  const sequence = [primary, secondary, primary, s.kind]
+  const count = r.autoEvents ?? 0
+  return { ...trigger(r, sequence[count % sequence.length], now), autoEvents: count + 1 }
 }
 export function feed(r: RecordBook) {
   if (!r.fertilizer || r.health >= 100 || r.event) return r
   return {
     ...r,
-    health: Math.min(100, r.health + 15),
+    health: Math.min(100, r.health + conditions(r).recovery),
     fertilizer: r.fertilizer - 1,
     notice: 'Удобрение внесено. Растение восстанавливается.',
   }

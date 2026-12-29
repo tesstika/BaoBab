@@ -1,4 +1,6 @@
-import { useState, useRef } from 'react'
+import { Choice } from '../components/Choice'
+import { useEffect, useState, useRef } from 'react'
+import { followActive } from '../components/motion'
 import { createId } from '../domain/id'
 import { groups, type App } from '../services/storage'
 import {
@@ -16,8 +18,10 @@ import { Health } from '../components/Health'
 import { Tags } from './Catalog'
 import { asset } from '../assets/speciesAssets'
 const twoDigits = (n: number) => String(n).padStart(2, '0')
-export function Teacher(app: App) {
+export default function Teacher(app: App) {
   const [edit, set] = useState(false)
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => followActive(tabs.current!), [])
   return (
     <>
       <div className="heading">
@@ -37,7 +41,7 @@ export function Teacher(app: App) {
           </div>
         ))}
       </dl>
-      <div className="tabs editorial">
+      <div ref={tabs} className="tabs editorial">
         {['Редактор процесса студента', 'Редактор списка растений'].map((t, i) => (
           <button key={t} aria-pressed={edit === !!i} onClick={() => set(!!i)}>
             {t}
@@ -116,16 +120,15 @@ function Students(app: App) {
             )
           })}
         </div>
-        <label>
-          Активное растение
-          <select disabled={!book} value={book?.id} onChange={(e) => pick(e.target.value)}>
-            {books.map((b, i) => (
-              <option value={b.id} key={b.id}>
-                {i + 1}. {db.plants.find((p) => p.speciesId === b.speciesId)?.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choice
+          label="Активное растение"
+          value={book?.id}
+          onChange={pick}
+          options={books.map((b, i) => [
+            b.id,
+            i + 1 + '. ' + db.plants.find((p) => p.speciesId === b.speciesId)?.name,
+          ])}
+        />
       </section>
       {book ? <Process key={book.id} {...app} book={book} /> : <p>У студента нет наблюдений.</p>}
     </div>
@@ -181,42 +184,30 @@ function Process({ book, db, update }: App & { book: RecordBook }) {
           </label>
         </div>
         <div className="fields">
-          <label>
-            Текущий этап
-            <select
-              value={b.stageId}
-              onChange={(e) => {
-                const target = e.target.value
-                set({ ...jump(b, target), unlocked: Array.from(new Set([...b.unlocked, target])) })
-              }}
-            >
-              {stages.map((s, i) => (
-                <option key={s.stageId} value={s.stageId}>
-                  {i + 1}. {s.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Активное событие
-            <select
+          <Choice
+            label="Текущий этап"
+            value={b.stageId}
+            onChange={(target) => {
+              done(false)
+              set({ ...jump(b, target), unlocked: Array.from(new Set([...b.unlocked, target])) })
+            }}
+            options={stages.map((s, i) => [s.stageId, i + 1 + '. ' + s.title])}
+          />
+          {b.done.includes(b.stageId) ? (
+            <small>Этап пройден · угрозы отключены</small>
+          ) : (
+            <Choice
+              label="Активное событие"
               value={b.event?.kind ?? ''}
-              onChange={(e) =>
+              onChange={(v) => {
+                done(false)
                 set(
-                  e.target.value
-                    ? trigger(b, e.target.value as keyof typeof threats)
-                    : { ...jump(b, b.stageId), unlocked: b.unlocked },
+                  v ? trigger(b, v as keyof typeof threats) : { ...jump(b, b.stageId), unlocked: b.unlocked },
                 )
-              }
-            >
-              <option value="">Нет угрозы</option>
-              {Object.entries(threats).map(([k, t]) => (
-                <option value={k} key={k}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
+              }}
+              options={[['', 'Нет угрозы'], ...Object.entries(threats)]}
+            />
+          )}
         </div>
         <div>
           <strong>Открытые этапы</strong>
@@ -415,14 +406,12 @@ function CatalogEditor({ db, save }: App) {
                   <input value={p[k]} onChange={(e) => patch({ [k]: e.target.value })} />
                 </label>
               ))}
-              <label>
-                Количество этапов
-                <select value={p.stages.length} onChange={(e) => resize(+e.target.value)}>
-                  {Array.from({ length: 12 }, (_, j) => (
-                    <option key={j}>{j + 1}</option>
-                  ))}
-                </select>
-              </label>
+              <Choice
+                label="Количество этапов"
+                value={p.stages.length}
+                onChange={(v) => resize(+v)}
+                options={Array.from({ length: 12 }, (_, i) => [String(i + 1), String(i + 1)])}
+              />
               {(['lat', 'lon'] as const).map((k) => (
                 <label key={k}>
                   {k === 'lat' ? 'Широта' : 'Долгота'}
@@ -446,25 +435,21 @@ function CatalogEditor({ db, save }: App) {
             <div className="stack">
               <h2>Прикрепить материал</h2>
               <div className="fields">
-                <label>
-                  Куда прикрепить
-                  <select value={m.stageId} onChange={(e) => attach({ ...m, stageId: e.target.value })}>
-                    <option value="">Всё растение</option>
-                    {p.stages.map((v, j) => (
-                      <option value={v.stageId} key={v.stageId}>
-                        {j + 1}. {v.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Тип материала
-                  <select value={m.type} onChange={(e) => attach({ ...m, type: e.target.value, body: '' })}>
-                    {['Конспект / текст', 'Ссылка', 'Иллюстрация / схема'].map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                  </select>
-                </label>
+                <Choice
+                  label="Куда прикрепить"
+                  value={m.stageId}
+                  onChange={(v) => attach({ ...m, stageId: v })}
+                  options={[
+                    ['', 'Всё растение'],
+                    ...p.stages.map((s, i): [string, string] => [s.stageId, i + 1 + '. ' + s.title]),
+                  ]}
+                />
+                <Choice
+                  label="Тип материала"
+                  value={m.type}
+                  onChange={(v) => attach({ ...m, type: v, body: '' })}
+                  options={['Конспект / текст', 'Ссылка', 'Иллюстрация / схема'].map((v) => [v, v])}
+                />
               </div>
               <label>
                 Заголовок материала
@@ -549,35 +534,21 @@ function CatalogEditor({ db, save }: App) {
             </label>
             <div className="fields rules">
               {' '}
-              <label>
-                Событие
-                <select
-                  value={s.kind}
-                  onChange={(e) => {
-                    const kind = e.target.value as keyof typeof threats
-                    stage({ kind, game: games[kind] })
-                  }}
-                >
-                  {Object.entries(threats).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Мини-игра
-                <select
-                  value={templates.findIndex((v) => v.type === g.type)}
-                  onChange={(e) => stage({ game: templates[+e.target.value] })}
-                >
-                  {templates.map((v) => (
-                    <option key={v.type} value={templates.indexOf(v)}>
-                      {engines[v.type]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Choice
+                label="Событие"
+                value={s.kind}
+                onChange={(v) => {
+                  const kind = v as keyof typeof threats
+                  stage({ kind, game: games[kind] })
+                }}
+                options={Object.entries(threats)}
+              />
+              <Choice
+                label="Мини-игра"
+                value={templates.findIndex((v) => v.type === g.type)}
+                onChange={(v) => stage({ game: templates[+v] })}
+                options={templates.map((v, i) => [String(i), engines[v.type]])}
+              />
               <label>
                 Бонус удобрений
                 <input type="number" value={s.reward} onChange={(e) => stage({ reward: +e.target.value })} />

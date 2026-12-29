@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { asset } from '../assets/speciesAssets'
+import type { conditions } from '../domain/conditions'
 import { threats } from '../domain/platform'
 import type { EventKind } from '../domain/types'
 import { Icon } from './Icon'
@@ -20,6 +21,9 @@ interface Scene {
   latin: string
   image?: string
   damaged: boolean
+  climate: ReturnType<typeof conditions>
+  environment: string
+  soilName: string
   substrate: string
 }
 
@@ -32,6 +36,9 @@ export function PlantRendererAdapter({
   latin,
   image,
   damaged,
+  climate,
+  environment,
+  soilName,
   substrate,
 }: Scene) {
   const storm = !!kind
@@ -129,6 +136,7 @@ export function PlantRendererAdapter({
   return (
     <section className="specimen" data-species={id} aria-label="Ботаническая иллюстрация">
       <div
+        data-light={climate.light}
         ref={chamber}
         className={'scene ' + (weather ?? 'day') + ' ' + (storm ? 'storm ' : '') + (damaged ? 'damage' : '')}
       >
@@ -181,7 +189,9 @@ export function PlantRendererAdapter({
         </div>
         <div className="weather">
           <Icon name={storm ? 'hail' : 'sun'} />
-          {kind ? threats[kind] : 'Дневной свет'}
+          <span>
+            {environment} · {kind ? threats[kind] : 'Дневной свет'}
+          </span>
         </div>
         <button className="zoom" aria-label="Увеличить иллюстрацию" onClick={() => inspect(true)}>
           <Icon name="zoom" />
@@ -242,6 +252,16 @@ export function PlantRendererAdapter({
         {(storm || damaged) && (
           <div className="warning">{damaged ? 'Есть повреждения' : 'Требуется уход'}</div>
         )}
+      </div>
+      <div className="substrate" data-ground={climate.ground}>
+        <i aria-hidden="true" />
+        <strong>{soilName}</strong>
+        <span>
+          Влага <b>{climate.water}/3</b>
+        </span>
+        <span>
+          Воздух <b>{climate.air}/3</b>
+        </span>
       </div>
       {inspecting && (
         <Suspense fallback={null}>

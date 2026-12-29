@@ -186,6 +186,13 @@ function measure(scene) {
   const [x, y] = getComputedStyle(root).transformOrigin.split(' ').map(parseFloat)
   const labels = [...scene.querySelectorAll('.leader > span')].filter((l) => l.offsetWidth)
   const overlaps = []
+  const badge = scene.querySelector('.weather').getBoundingClientRect()
+  for (const el of scene.querySelectorAll('.leader > span,.pin,.zoom')) {
+    if (!el.offsetWidth) continue
+    const r = el.getBoundingClientRect()
+    if (r.left < badge.right && r.right > badge.left && r.top < badge.bottom && r.bottom > badge.top)
+      overlaps.push(el.textContent + ' / atmosphere')
+  }
   const rects = []
   for (const label of labels) {
     const r = label.getBoundingClientRect()
@@ -224,7 +231,7 @@ async function state(page, kind) {
     b.event =
       kind === 'hail' ? { kind, id: 'fixture', stageId: b.stageId, deadline: Date.now() + 90000 } : undefined
     localStorage.setItem(key, JSON.stringify(db))
-    dispatchEvent(new Event('storage'))
+    dispatchEvent(new StorageEvent('storage', { key }))
   }, kind)
   await page
     .locator(

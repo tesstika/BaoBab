@@ -130,6 +130,10 @@ async function run(width, theme) {
   })
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const label = (name) => page.getByLabel(name)
+  async function choose(field, value) {
+    await field.click()
+    await page.locator('[role="option"][data-value="' + value + '"]').click()
+  }
   const jury = async (name) => {
     await page.locator('header .jury').click()
     await click(name)
@@ -280,14 +284,33 @@ async function run(width, theme) {
       }),
     )
   }
+  const topSamples = []
+  for (const fraction of [0.35, 0.14, 0.03, 0.14, 0.35]) {
+    topSamples.push(
+      await page.locator('.section-title').evaluate(async (el, n) => {
+        scrollBy(0, el.getBoundingClientRect().bottom - innerHeight * n)
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        const style = getComputedStyle(el.firstElementChild)
+        return [
+          Number(style.opacity),
+          new DOMMatrix(style.transform === 'none' ? undefined : style.transform).m42,
+        ]
+      }, fraction),
+    )
+  }
   const frames = (await page.evaluate(() => window.appFrames)) - startFrames
-  report.scroll[key] = { samples, frames }
+  report.scroll[key] = { samples, topSamples, frames }
   if (width === 768) {
     assert.equal(frames, 0)
+    assert(topSamples.every(([opacity, y]) => opacity === 1 && y === 0))
     assert(samples.every(([opacity, y]) => opacity === 1 && y === 0))
   } else {
     for (const i of [0, 1, 3, 4]) {
       const j = i < 2 ? i + 1 : i - 1
+      assert(
+        topSamples[i][0] > topSamples[j][0] && topSamples[i][1] > topSamples[j][1],
+        JSON.stringify(topSamples),
+      )
       assert(samples[i][0] < samples[j][0] && samples[i][1] > samples[j][1], JSON.stringify(samples))
     }
     assert(Math.abs(samples[0][0] - samples[4][0]) < 0.02)
@@ -395,8 +418,8 @@ async function run(width, theme) {
 
   await click('Реальное время')
   await click('Реалистичный')
-  await label('Место посадки и условия среды').selectOption('1')
-  await label('Субстрат / корневая среда').selectOption('2')
+  await choose(label('Место посадки и условия среды'), '1')
+  await choose(label('Субстрат / корневая среда'), '2')
   if (desktop) await page.setViewportSize({ width, height: 1170 })
   await check('plant')
   if (desktop) await page.setViewportSize({ width, height: 960 })
@@ -669,24 +692,28 @@ async function run(width, theme) {
     await page.locator('.cross ~ .pair input').nth(i).fill(t)
   await click('Проверить ответ')
   await jury('3')
+  await click('Потренироваться без награды')
   await check('grouping')
   await collar(3)
   for (const [i, j] of [0, 1, 0, 1].entries())
     await page.locator('.group').nth(i).getByRole('button').nth(j).click()
   await click('Проверить ответ')
   await jury('2')
+  await click('Потренироваться без награды')
   await check('matching', false)
   await collar(2)
   await page.getByText('Здоровье уже 100%').waitFor()
-  for (const [i, j] of [2, 0, 1].entries()) await page.locator('.pair select').nth(i).selectOption(String(j))
+  for (const [i, j] of [2, 0, 1].entries())
+    await choose(page.locator('.pair [role=combobox]').nth(i), String(j))
   await click('Проверить ответ')
-  assert.equal((await db()).books[0].done.length, 5)
+  assert.equal((await db()).books[0].done.length, 6)
+  assert.equal((await db()).books[0].fertilizer, 2)
   await jury('Кабинет преподавателя')
   await click('БИО-102')
   assert.match(await page.locator('.roster').innerText(), /Мария Волкова/)
   await click('БИО-101')
   await page.locator('.roster button').nth(1).press('Enter')
-  assert.equal(await label('Активное растение').inputValue(), 'pavel-spruce')
+  assert.equal(await label('Активное растение').getAttribute('value'), 'pavel-spruce')
   await page.locator('.roster button').first().click()
   const slider = page.getByRole('slider')
   await slider.press('Home')
@@ -694,7 +721,7 @@ async function run(width, theme) {
   await label('Здоровье (0–100)').fill('67')
   assert.equal(await slider.inputValue(), '67')
   assert.equal(await page.locator('.health b').textContent(), '67 / 100')
-  await label('Текущий этап').selectOption('sapling')
+  await choose(label('Текущий этап'), 'sapling')
   await page.locator('.check input').nth(1).uncheck()
   await click('Сохранить изменения')
   assert(await page.locator('.check input').nth(3).isChecked())
@@ -745,7 +772,7 @@ async function run(width, theme) {
     await page.getByText('Базовая пластина атласа').waitFor()
   }
   await click('Учебные материалы')
-  await label('Куда прикрепить').selectOption('sapling')
+  await choose(label('Куда прикрепить'), 'sapling')
   await label('Заголовок материала').fill('Работа в питомнике')
   await label('Содержание или URL').fill('Измерьте длину побега.')
   await click('Добавить материал')

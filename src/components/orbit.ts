@@ -194,6 +194,24 @@ export function sculpture(stage: number) {
   return a
 }
 
+// Out-of-range globalAlpha writes leave the previous particle's alpha in effect.
+export function pigment(depth: number, radius: number, halo: number, ring: boolean) {
+  const front = Math.max(0, Math.min(1, (depth + 0.38) / 0.6))
+  return {
+    alpha: Math.min(1, Math.max(0, ring ? 0.72 + 0.21 * depth : 0.87 + 0.11 * depth)),
+    radius: Math.hypot(0.65, radius * (0.97 + 0.19 * depth)),
+    glow: 0.075 * halo * front * front * (3 - 2 * front),
+  }
+}
+
+function cloud(stage: number) {
+  return sculpture(stage).map((p) => {
+    const color = colors[p.ink]
+    const [red, green, blue] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+    return { ...p, red, green, blue, glow: [4, 7, 8].includes(p.ink) ? 1 : 0 }
+  })
+}
+
 export function mountOrbit(
   canvas: HTMLCanvasElement,
   r: { x: number; y: number },
@@ -204,21 +222,7 @@ export function mountOrbit(
   if (!context) return null
   const ctx = context
 
-  // Cache short pigment ramps by index to avoid constructing CSS colors per frame.
-  const ramps = colors.flatMap((from) =>
-    colors.map((to) =>
-      Array.from({ length: 17 }, (_, j) => {
-        const rgb = [1, 3, 5].map((i) =>
-          Math.round(
-            (parseInt(from.slice(i, i + 2), 16) * (16 - j)) / 16 +
-              (parseInt(to.slice(i, i + 2), 16) * j) / 16,
-          ),
-        )
-        return 'rgb(' + rgb.join(',') + ')'
-      }),
-    ),
-  )
-  let target = sculpture(stage),
+  let target = cloud(stage),
     start = target,
     current = target.map((p) => ({ ...p })),
     begin = -Infinity
@@ -229,8 +233,8 @@ export function mountOrbit(
     last = 0,
     ambient = 0
   canvas.dataset.particles = String(target.length)
-  const projected = target.map(() => ({ x: 0, y: 0, z: 0, size: 0, ink: 0, color: '' }))
-  const order = projected.slice()
+  // Paint in permanent point order. Depth modulates opacity instead of swapping
+  // overlapping specks when two depths cross.
   function paint(time: number) {
     ctx.clearRect(0, 0, w, h)
     const age = Math.min(1, Math.max(0, (time - begin) / 1050))
@@ -258,9 +262,13 @@ export function mountOrbit(
         p.z = z * Math.cos(swirl) - x * Math.sin(swirl)
         p.y = start[i].y + (dst.y - start[i].y) * u - 0.085 * Math.sin(Math.PI * t)
         p.size = start[i].size + (dst.size - start[i].size) * u
-        p.ink = u < 0.5 ? start[i].ink : dst.ink
-        if (start[i].ink !== dst.ink)
-          color = ramps[start[i].ink * colors.length + dst.ink][Math.round(u * 16)]
+        p.glow = start[i].glow + (dst.glow - start[i].glow) * u
+        if (start[i].red !== dst.red || start[i].green !== dst.green || start[i].blue !== dst.blue) {
+          p.red = start[i].red + (dst.red - start[i].red) * u
+          p.green = start[i].green + (dst.green - start[i].green) * u
+          p.blue = start[i].blue + (dst.blue - start[i].blue) * u
+          color = 'rgb(' + Math.round(p.red) + ',' + Math.round(p.green) + ',' + Math.round(p.blue) + ')'
+        }
       } else if (start !== target) Object.assign(p, dst)
       if (i === specimenCount) {
         cy = Math.cos(yaw + ambient * 2)
@@ -271,36 +279,32 @@ export function mountOrbit(
       const y = p.y * cx - z * sx,
         depth = z * cx + p.y * sx
       const scale = size * (1 + 0.083 * depth)
-      const q = projected[i]
-      q.x = w * 0.5 + x * scale * (i >= specimenCount ? 1.12 : 1)
-      q.y = h * 0.5 + y * scale
-      q.z = depth
-      q.ink = p.ink
-      q.color = color
-      q.size = p.size * (0.97 + 0.19 * depth) * Math.max(0.59, size / 293)
+      const px = w * 0.5 + x * scale * (i >= specimenCount ? 1.12 : 1)
+      const py = h * 0.5 + y * scale
       if (i < specimenCount) {
-        low = Math.min(low, q.y)
-        high = Math.max(high, q.y)
-        sum += q.y
+        low = Math.min(low, py)
+        high = Math.max(high, py)
+        sum += py
       }
-    }
-    if (age === 1) start = target
-    order.sort((a, b) => a.z - b.z)
-    for (const q of order) {
-      ctx.globalAlpha = q.ink >= 10 ? 0.72 + 0.21 * q.z : 0.89 + 0.11 * q.z
-      ctx.fillStyle = q.color
-      if ((q.ink === 8 || q.ink === 7 || q.ink === 4) && q.z > -0.08) {
-        ctx.save()
-        ctx.globalAlpha = 0.075
+      const { alpha, radius, glow } = pigment(
+        depth,
+        p.size * Math.max(0.59, size / 293),
+        p.glow,
+        i >= specimenCount,
+      )
+      ctx.fillStyle = color
+      if (glow > 0) {
+        ctx.globalAlpha = glow
         ctx.beginPath()
-        ctx.arc(q.x, q.y, q.size * 2.7, 0, tau)
+        ctx.arc(px, py, radius * 2.7, 0, tau)
         ctx.fill()
-        ctx.restore()
       }
+      ctx.globalAlpha = alpha
       ctx.beginPath()
-      ctx.arc(q.x, q.y, q.size, 0, tau)
+      ctx.arc(px, py, radius, 0, tau)
       ctx.fill()
     }
+    if (age === 1) start = target
     canvas.dataset.rotation = r.y.toFixed(5) + ',' + r.x.toFixed(5)
     canvas.dataset.height = (high - low).toFixed(2)
     canvas.dataset.centroid = (sum / specimenCount).toFixed(2)
@@ -313,9 +317,10 @@ export function mountOrbit(
     frame = requestAnimationFrame(tick)
   }
   function resize() {
+    const dpr = Math.min(devicePixelRatio, 2)
+    if (w === canvas.clientWidth && h === canvas.clientHeight && canvas.width === Math.floor(w * dpr)) return
     w = canvas.clientWidth
     h = canvas.clientHeight
-    const dpr = Math.min(devicePixelRatio, 2)
     canvas.width = w * dpr
     canvas.height = h * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -337,7 +342,7 @@ export function mountOrbit(
   return {
     morph(n: number) {
       start = current.map((p) => ({ ...p }))
-      target = sculpture(n)
+      target = cloud(n)
       begin = off ? -Infinity : performance.now()
       paint(performance.now())
     },

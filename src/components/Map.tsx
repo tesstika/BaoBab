@@ -42,10 +42,12 @@ export function WorldMap({
     sequoia: [-124.3, 42],
   }
   const arc =
-    extent[p.speciesId] && path({ type: 'LineString', coordinates: [[p.lon, p.lat], extent[p.speciesId]] })
+    interactive &&
+    extent[p.speciesId] &&
+    path({ type: 'LineString', coordinates: [[p.lon, p.lat], extent[p.speciesId]] })
   const pins = plants.map((p, i) => ({ p, i, x: p.lon, y: p.lat, label: p.region, grown: false }))
   const coffee = plants.findIndex((p) => p.speciesId === 'coffee')
-  if (coffee >= 0)
+  if (interactive && coffee >= 0)
     pins.push({
       p: plants[coffee],
       i: coffee,

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { Component, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { LocalRepository, guard, type App } from '../services/storage'
 import { jump, trigger, threats, type RecordBook } from '../domain/platform'
 import { Icon } from '../components/Icon'
@@ -9,7 +9,6 @@ import { animate, stagger } from 'animejs'
 import { Auth } from '../pages/Entry'
 import { Catalog, Card, MyPlants } from '../pages/Catalog'
 import { Watch } from '../pages/Watch'
-import { Teacher } from '../pages/Teacher'
 import { Brand, ThemeSwitch, themeKey, useTheme } from '../components/Brand'
 import './atlas.css'
 import './platform.css'
@@ -18,6 +17,9 @@ import './exhibition.css'
 import './landing.css'
 import './studio.css'
 import './teacher.css'
+import './choice.css'
+import './conditions.css'
+const Teacher = lazy(() => import('../pages/Teacher'))
 const repo = new LocalRepository()
 
 function resetAndReload() {
@@ -88,7 +90,9 @@ function Platform() {
     window.scrollTo(0, 0)
   }, [path])
   useEffect(() => {
-    const clean = Array.from(document.querySelectorAll<HTMLElement>('.links,.tabs')).map(followActive)
+    const clean = Array.from(document.querySelectorAll<HTMLElement>('.links,.tabs:not(.editorial)')).map(
+      followActive,
+    )
     return () => clean.forEach((fn) => fn())
   }, [path, user?.id])
   useEffect(() => {
@@ -115,7 +119,7 @@ function Platform() {
     function press(e: Event) {
       if (!(e.target instanceof Element)) return
       const node = e.target.closest(
-        '.switch button,.game label,.step,.game input,.game select,.primary,.tabs button',
+        '.switch button,.game fieldset > label,.step,.game input[type=radio],.primary,.tabs button',
       )
       if (node) animate(node, { scale: [0.965, 1], ease: bounce })
     }
@@ -214,7 +218,9 @@ function Platform() {
         ) : page === 'auth' ? (
           <Auth {...app} />
         ) : page === 'teacher' ? (
-          <Teacher {...app} />
+          <Suspense fallback={<p role="status">Открываем кабинет…</p>}>
+            <Teacher {...app} />
+          </Suspense>
         ) : page === 'plant' && plant ? (
           <Card {...app} plant={plant} />
         ) : page === 'my-plants' ? (
@@ -251,7 +257,11 @@ function Platform() {
               </div>
               <div className="row">
                 {Object.entries(threats).map(([k, label]) => (
-                  <button key={k} onClick={() => present(trigger(book, k as keyof typeof threats))}>
+                  <button
+                    key={k}
+                    disabled={book.done.includes(book.stageId)}
+                    onClick={() => present(trigger(book, k as keyof typeof threats))}
+                  >
                     {label}
                   </button>
                 ))}
